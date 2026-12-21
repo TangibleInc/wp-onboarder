@@ -1,0 +1,30 @@
+{
+  "name": "tangible/onboarder-demo",
+  "description": "Test fixture: a plugin that bundles the onboarder the way a real consumer does.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../../..",
+      "options": { "symlink": false }
+    }
+  ],
+  "require": {
+    "php": ">=8.2",
+    "automattic/jetpack-autoloader": "^6.0",
+    "automattic/jetpack-composer-plugin": "^5.0",
+    "tangible/wp-onboarder": "@dev",
+    "tangible/wp-package-translations": "^0.1"
+  },
+  "extra": {
+    "wp-plugin-slug": "onboarder-demo"
+  },
+  "config": {
+    "allow-plugins": {
+      "automattic/jetpack-autoloader": true,
+      "automattic/jetpack-composer-plugin": true
+    },
+    "sort-packages": true
+  }
+}

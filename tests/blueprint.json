@@ -1,0 +1,7 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/tools.php?page=onboarder-demo",
+  "steps": [
+    { "step": "activatePlugin", "pluginPath": "onboarder-demo/onboarder-demo.php" }
+  ]
+}

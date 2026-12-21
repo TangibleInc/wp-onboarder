@@ -1,0 +1,140 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    name: PHPUnit (PHP ${{ matrix.php }}, WordPress ${{ matrix.wordpress }}${{ matrix.multisite == '1' && ', multisite' || '' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.2'
+            wordpress: '7.1.*'
+            multisite: '0'
+          - php: '8.5'
+            wordpress: '7.2.*'
+            multisite: '0'
+          - php: '8.5'
+            wordpress: '7.2.*'
+            multisite: '1'
+    services:
+      mysql:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wp_onboarder_test
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+      - name: Install, on the matrix's WordPress
+        # Resolved for this job's PHP, not the lock's.
+        run: |
+          composer require --dev --no-update "roots/wordpress-no-content:${{ matrix.wordpress }}" "wp-phpunit/wp-phpunit:${{ matrix.wordpress }}"
+          composer update --no-interaction --no-progress
+      - name: PHPUnit
+        env:
+          WP_TESTS_DB_HOST: 127.0.0.1:3306
+          WP_TESTS_DB_USER: root
+          WP_TESTS_DB_PASSWORD: root
+          WP_MULTISITE: ${{ matrix.multisite }}
+        run: composer test
+
+  structure:
+    name: Structure (what ships)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - run: composer check
+
+  fixture:
+    name: Build the demo plugin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run fixture
+      - name: The package arrives in jetpack_vendor/ with only what ships
+        run: |
+          cd tests/fixtures/onboarder-demo/jetpack_vendor/tangible/wp-onboarder
+          found=$(ls -A | sort | tr '\n' ' ')
+          echo "Shipped: $found"
+          for banned in tests legacy vendor node_modules .github styles package.json; do
+            if [ -e "$banned" ]; then echo "::error::$banned must not ship (.gitattributes export-ignore)"; exit 1; fi
+          done
+          test -d src && test -f composer.json && test -f LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onboarder-demo
+          path: tests/fixtures/onboarder-demo
+          include-hidden-files: true
+          retention-days: 3
+
+  plugin-check:
+    name: Plugin Check (demo plugin, packages included)
+    needs: fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: onboarder-demo
+          path: ${{ runner.temp }}/plugin-check/onboarder-demo
+      - uses: WordPress/plugin-check-action@v1.1.9
+        with:
+          build-dir: ${{ runner.temp }}/plugin-check/onboarder-demo
+
+  e2e:
+    name: Browser (Playground demo site)
+    needs: fixture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: onboarder-demo
+          path: tests/fixtures/onboarder-demo
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results
+          retention-days: 7

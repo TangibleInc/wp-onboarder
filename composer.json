@@ -1,0 +1,30 @@
+{
+  "name": "tangible/wp-onboarder",
+  "description": "A first-run setup wizard for WordPress plugins: steps, scopes and update traps, with no remote code.",
+  "type": "jetpack-library",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=8.2"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.6",
+    "roots/wordpress-no-content": "*",
+    "wp-phpunit/wp-phpunit": "*",
+    "yoast/phpunit-polyfills": "^2.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Tangible\\Onboarder\\": "src/"
+    }
+  },
+  "extra": {
+    "textdomain": "tangible-onboarder"
+  },
+  "scripts": {
+    "test": "phpunit",
+    "check": "bash tests/structure/check.sh"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
