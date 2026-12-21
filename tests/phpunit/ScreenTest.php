@@ -143,11 +143,13 @@ class ScreenTest extends WP_UnitTestCase {
     $this->assertTrue(Onboarder::was_onboarded('screentest'));
   }
 
-  function test_the_default_lockup_is_the_tangible_mark_and_the_name_in_words() {
+  function test_the_default_lockup_is_the_tangible_logo_and_the_plugins_name() {
     $html = $this->html(fn () => Screen::lockup('screentest'));
     $this->assertStringContainsString('assets/tangible-logo.svg', $html);
-    // "Tangible" and "Plugin" are not repeated beside the mark.
-    $this->assertStringContainsString('Tangible <span>Screen Test</span>', $html);
+    // The logo carries the word "Tangible", so it is the image's text
+    // alternative and is not repeated beside it; nor is "Plugin".
+    $this->assertStringContainsString('alt="Tangible"', $html);
+    $this->assertStringContainsString('<span class="tgbl-wizard__lockup"><span>Screen Test</span></span>', $html);
   }
 
   function test_a_plugin_with_its_own_logo_wears_it_with_a_text_alternative() {

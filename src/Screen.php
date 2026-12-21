@@ -135,8 +135,8 @@ final class Screen {
 
     /**
      * The top bar's lockup. A plugin that gave its own logo wears it (a full
-     * lockup needs no text beside it). Everything else gets the Tangible mark
-     * and its name in words.
+     * lockup needs no text beside it). Everything else gets the Tangible logo,
+     * mark and wordmark, with the plugin's name beside it.
      */
     public static function lockup(string $slug): void {
         $logo = Onboarder::args($slug)['logo'] ?? '';
@@ -152,8 +152,8 @@ final class Screen {
         $title = trim(str_ireplace(['tangible ', ' plugin'], ['', ''], Onboarder::title($slug)));
         ?>
         <img class="tgbl-wizard__logo" src="<?php echo esc_url(self::asset_url('tangible-logo.svg')); ?>"
-             alt="" aria-hidden="true" />
-        <span class="tgbl-wizard__lockup">Tangible <span><?php echo esc_html($title); ?></span></span>
+             alt="Tangible" />
+        <span class="tgbl-wizard__lockup"><span><?php echo esc_html($title); ?></span></span>
         <?php
     }
 
