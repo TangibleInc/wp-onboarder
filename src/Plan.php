@@ -94,7 +94,7 @@ final class Plan {
         if (str_starts_with($scope, 'version:') && \strlen($scope) > 8) {
             return;
         }
-        throw new \InvalidArgumentException("Onboarding step scope \"$scope\" is not one of: ".implode(', ', self::SCOPES).', version:<boundary>');
+        throw new \InvalidArgumentException(esc_html("Onboarding step scope \"$scope\" is not one of: ".implode(', ', self::SCOPES).', version:<boundary>'));
     }
 
     /**
@@ -134,7 +134,7 @@ final class Plan {
                 throw new \InvalidArgumentException('Onboarding step needs a string id');
             }
             if (isset($seen[$step['id']])) {
-                throw new \InvalidArgumentException("Onboarding step id \"{$step['id']}\" registered twice");
+                throw new \InvalidArgumentException(esc_html("Onboarding step id \"{$step['id']}\" registered twice"));
             }
             $seen[$step['id']] = true;
 
@@ -212,7 +212,7 @@ final class Plan {
 
         if (\count($ordered) !== \count($steps)) {
             $stranded = array_diff(array_keys($by_id), array_column($ordered, 'id'));
-            throw new \LogicException('Onboarding steps have a dependency cycle: '.implode(', ', $stranded));
+            throw new \LogicException(esc_html('Onboarding steps have a dependency cycle: '.implode(', ', $stranded)));
         }
 
         return $ordered;
@@ -315,7 +315,7 @@ final class Plan {
      */
     public static function mark(string $plugin_name, string $step_id, string $status): void {
         if (!\in_array($status, ['done', 'skipped'], true)) {
-            throw new \InvalidArgumentException("Onboarding mark status \"$status\" is not done|skipped");
+            throw new \InvalidArgumentException(esc_html("Onboarding mark status \"$status\" is not done|skipped"));
         }
 
         // The step's scope decides where (and whether) the record lands.
