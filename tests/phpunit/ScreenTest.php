@@ -149,6 +149,8 @@ class ScreenTest extends WP_UnitTestCase {
     // The logo carries the word "Tangible", so it is the image's text
     // alternative and is not repeated beside it; nor is "Plugin".
     $this->assertStringContainsString('alt="Tangible"', $html);
+    // On a phone, the mark alone.
+    $this->assertMatchesRegularExpression('/<source media="\(max-width: 600px\)" srcset="[^"]*assets\/tangible-mark\.svg/', $html);
     $this->assertStringContainsString('<span class="tgbl-wizard__lockup"><span>Screen Test</span></span>', $html);
   }
 
