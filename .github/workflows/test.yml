@@ -140,6 +140,12 @@ jobs:
       - uses: WordPress/plugin-check-action@v1.1.9
         with:
           build-dir: ${{ runner.temp }}/plugin-check/onboarder-demo
+          # A bundled package keeps its own text domain, and the plugin's language pack
+          # translates it (tangible/wp-package-translations). Plugin Check reports every such
+          # string as a mismatch; that one code is expected, and it is the only one ignored.
+          # The structure checks hold the package to its single literal domain.
+          ignore-codes: |
+            WordPress.WP.I18n.TextDomainMismatch
 
   e2e:
     name: Browser (Playground demo site)

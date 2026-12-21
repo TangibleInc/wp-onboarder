@@ -140,7 +140,7 @@ add_filter(
 			},
 			'handle' => function () {
 				// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified by the onboarder before a step's handler runs.
-				$posted = isset( $_POST['content'] ) && is_array( $_POST['content'] ) ? array_keys( wp_unslash( $_POST['content'] ) ) : array();
+				$posted = isset( $_POST['content'] ) && is_array( $_POST['content'] ) ? array_keys( array_map( 'sanitize_text_field', wp_unslash( $_POST['content'] ) ) ) : array();
 				onboarder_demo_save( 'content', array_values( array_intersect( array( 'posts', 'pages', 'courses' ), array_map( 'sanitize_key', $posted ) ) ) );
 				return true;
 			},
