@@ -223,7 +223,7 @@ class WizardTest extends WP_UnitTestCase {
     $this->assertContains('readtest', Onboarder::registered());
     $this->assertSame('Read Test', Onboarder::title('readtest'));
     $this->assertSame('2.13', Onboarder::version('readtest'));
-    $this->assertSame('example/example.php', Onboarder::basename('readtest'));
+    $this->assertSame('readtest/readtest.php', Onboarder::basename('readtest'));
     $this->assertSame([ 'headline' => 'Hi' ], Onboarder::args('readtest')['welcome']);
   }
 
