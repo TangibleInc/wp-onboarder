@@ -9,8 +9,8 @@ namespace Tangible\Onboarder;
 /**
  * The setup wizard's entry point.
  *
- * Nothing is ported yet: the framework's onboarding module sits in legacy/,
- * with its history, and moves here file by file.
+ * Registration and the wizard itself aren't ported yet: what's left of the
+ * framework's onboarding module sits in legacy/ and moves here file by file.
  */
 final class Onboarder {
     /**
