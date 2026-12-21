@@ -141,8 +141,8 @@ body.wp-admin, #wpwrap, #wpcontent, #wpbody { background: #f0f0f0 !important; }
   border-bottom: 1px solid var(--tgbl-hairline); }
 .tgbl-wizard__logo { display: block; height: 26px; width: auto; flex: none; }
 .tgbl-wizard__logo.is-plugin { height: 48px; }
-.tgbl-wizard__lockup { font-size: var(--tgbl-label); font-weight: 600;
-  letter-spacing: .06em; text-transform: uppercase; }
+/* The name as the plugin writes it. Not set in caps, so no tracking either. */
+.tgbl-wizard__lockup { font-size: var(--tgbl-label); font-weight: 600; }
 .tgbl-wizard__lockup span { color: var(--tui-color-fg-muted); font-weight: 600; }
 /* A ghost button: the design's Text Button (tertiary, 40px, label in
    the base primary), not an inline link. G-13 read it as a link. */
@@ -536,7 +536,9 @@ body.wp-admin, #wpwrap, #wpcontent, #wpbody { background: #f0f0f0 !important; }
   .tgbl-wizard { --tgbl-gutter: 16px; --tgbl-display: 24px; }
   .tgbl-wizard__well { padding: 28px var(--tgbl-gutter) 40px; }
   .tgbl-wizard__page { gap: 20px; }
-  .tgbl-cols { flex-direction: column; }
+  /* Stacked, the columns stretch to the page: left at flex-start they would
+     shrink to the width of their content. */
+  .tgbl-cols { flex-direction: column; align-items: stretch; }
   .tgbl-aside { flex: 1 1 auto; border-left: 0; border-top: 1px solid var(--tui-color-divider);
     padding-left: 0; padding-top: 16px; width: 100%; }
 }
