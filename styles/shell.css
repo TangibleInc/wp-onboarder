@@ -1,0 +1,542 @@
+/* The wizard shell: the takeover, the bands, the type scale and the step
+   patterns. Plain CSS, appended to the Tangible UI subset by wizard.scss.
+   It was an inline <style> block in the framework's wizard.php. */
+
+/* ------------------------------------------------------------------
+   Wizard shell — Cristian's Plugin Wizard geometry: white top bar and
+   stepper bands, a #F0F0F0 page with a centred 1200px content column,
+   a white footer band pinned to the viewport bottom. Native admin type
+   stack.
+
+   No brand faces here. Recoleta / League Spartan / Space Mono are
+   licensed for Tangible's own sites, not for redistribution inside a
+   plugin ZIP, so the wizard that ships to customer sites uses the
+   system stack only — which is also what the design specifies.
+   ------------------------------------------------------------------ */
+
+/* Full-screen takeover: the wizard owns the page (Figma: no admin chrome). */
+html.wp-toolbar { padding-top: 0 !important; }
+#wpadminbar, #adminmenumain, #adminmenuback, #adminmenuwrap, #adminmenu, #wpfooter,
+#screen-meta, #screen-meta-links,
+.notice, .update-nag, .updated, .error:not(.tgbl-keep) { display: none !important; }
+/* The admin menu's dark column is also painted by body/#wpwrap backgrounds
+   under the hidden menu, which is the ~20px sliver on the launchpad (G-18). */
+body.wp-admin, #wpwrap, #wpcontent, #wpbody { background: #f0f0f0 !important; }
+#wpcontent, #wpbody-content { margin-left: 0 !important; padding: 0 !important; float: none; }
+/* Below 783px WP gives #wpwrap overflow:auto, which makes it the sticky
+   bands' scroll container — one that never scrolls — so neither the
+   header nor the footer held. */
+#wpwrap { overflow: visible !important; }
+/* Below 601px WP pads #wpbody 46px for the admin bar, which the
+   takeover hides: the gap would sit above the wizard. */
+#wpbody { padding-top: 0 !important; }
+#wpbody-content .tgbl-wizard { min-height: 100vh; }
+
+/* ------------------------------------------------------------------
+   Token pinning.
+
+   The host plugin ships its own WP-native TUI theme at
+   `.wp-admin .tui-interface` (2px radii, 13px controls, and
+   --tui-color-bg: #f0f0f0 — which turns every "white" surface grey).
+   That is right for its settings screens and wrong for a full-page
+   takeover, and it outranks :where(.tui-interface), so the wizard
+   has to state its own surfaces at matching specificity.
+
+   The accent IS pinned to the design's #3858E9 (audit G-16): the
+   wizard is a takeover and must not change colour with the admin
+   scheme. The plugin's settings screens keep following the scheme.
+   ------------------------------------------------------------------ */
+.wp-admin .tui-interface.tgbl-wizard {
+  --tui-theme-primary-base: #3858e9;
+  --tui-theme-primary-strong: #2f4bd0;
+  --tui-theme-primary-stronger: #2740b3;
+  --tui-theme-primary-strongest: #1f3391;
+  --tui-theme-primary-border: #3858e9;
+  --tui-color-focus-ring: #3858e9;
+  --tui-color-bg: #fff;
+  --tui-color-bg-surface: #fff;
+  --tui-color-bg-elevated: #fff;
+  --tui-color-bg-muted: #f6f7f7;
+  --tui-color-fg: #1e1e1e;
+  --tui-color-fg-secondary: #3c434a;
+  --tui-color-fg-muted: #646970;
+  --tui-color-border: #dcdcde;
+  --tui-color-divider: #e6e7e8;
+  --tui-color-fill: #eef0f1;
+  --tui-color-fill-subtle: #f0f0f1;
+  /* Selection reads as a tint, not a fill — the host theme's
+     primary-subtlest (#c5d9ed) is a mid blue and swamps a selected row. */
+  --tui-theme-primary-subtlest: #e2e9ff;   /* Figma selected tint (G-15) */
+  --tui-theme-primary-subtle: #b9c6f5;
+  --tui-radius-md: 8px;
+  --tui-button-radius: 4px;
+  --tui-input-radius: 4px;
+  --tui-select-trigger-radius: 4px;
+  --tui-select-content-radius: 8px;
+  --tui-card-radius: 8px;
+  /* Notices are flat tinted panels with a 1px border — no stripe (G-11). */
+  --tui-notice-radius: 6px;
+  --tui-notice-border-width: 1px;
+  --tui-notice-stripe: transparent;
+  --tui-notice-stripe-width: 0px;
+  --tui-typography-size: 14px;
+  --tui-typography-size-sm: 13px;
+  --tui-typography-size-xs: 12px;
+  --tui-control-height-md: 36px;
+  --tui-control-height-lg: 40px;
+  --tui-control-font-size-md: 14px;
+  --tui-control-font-size-lg: 14px;
+  --tui-button-font-size: 13px;
+  --tui-button-font-size-sm: 13px;
+  --tui-button-font-weight: 400;
+}
+.tgbl-wizard .tui-notice.is-theme-info { --tui-notice-bg: #f0f6fc; --tui-notice-border: #c5d9ed; }
+.tgbl-wizard .tui-notice.is-theme-warning { --tui-notice-bg: #fcf9e8; --tui-notice-border: #f0e6a6; }
+.tgbl-wizard .tui-notice.is-theme-danger { --tui-notice-bg: #fcf0f1; --tui-notice-border: #f1c1c5; }
+.tgbl-wizard .tui-notice.is-theme-success { --tui-notice-bg: #edfaef; --tui-notice-border: #b8e6c1; }
+
+.tgbl-wizard {
+  --tgbl-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --tgbl-font-data: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --tgbl-measure: 1200px;   /* side-by-side steps (layout rules §2) */
+  --tgbl-narrow: 720px;     /* every other step */
+  --tgbl-gutter: 32px;      /* bands' side padding, min page edge */
+  --tgbl-hairline: #cccccc; /* the bars' lines (§1) */
+
+  /* ----------------------------------------------------------------
+     Seven roles, and nothing outside them.
+
+     An earlier pass left eleven different size/weight pairs on a
+     single step — some from here, some from TUI's component tokens,
+     some from the host plugin's WP-native override. That is what
+     "the font feels weird" is: no ramp, just accidents. Every rule
+     below spends one of these and none invents its own number.
+
+     The base is 14px — the design's (Inter 14/19.6). Descriptions
+     and buttons sit one step down at 13 (audit G-17).
+     ---------------------------------------------------------------- */
+  --tgbl-display: 32px;    /* step heading            400 (§6) */
+  --tgbl-lede:    13px;    /* step subtitle           400 (§6) */
+  --tgbl-title:   14px;    /* row / card titles       500 */
+  --tgbl-body:    14px;    /* everything else         400 */
+  --tgbl-small:   13px;    /* descriptions, buttons   400 */
+  --tgbl-meta:    14px;    /* counts, emphasis        600 */
+  --tgbl-label:   14px;    /* section labels          500, sentence case */
+  --tgbl-micro:   11px;    /* badges                  700 caps */
+
+  display: flex; flex-direction: column;
+  background: #f0f0f0;
+  color: var(--tui-color-fg);
+  font-family: var(--tgbl-font);
+  font-size: var(--tgbl-body); line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.tgbl-wizard *, .tgbl-wizard *::before, .tgbl-wizard *::after { box-sizing: border-box; }
+
+/* Top strip — the design's breadcrumb line, plus the exit affordance. */
+/* Layout rules §1: 80px white bar, #CCCCCC line under it, logo 32 tall. */
+.tgbl-wizard__topbar { display:flex; align-items:center; gap:10px;
+  height: 80px; padding: 0 var(--tgbl-gutter); background: var(--tui-color-bg);
+  border-bottom: 1px solid var(--tgbl-hairline); }
+.tgbl-wizard__logo { display: block; height: 26px; width: auto; flex: none; }
+.tgbl-wizard__logo.is-plugin { height: 48px; }
+.tgbl-wizard__lockup { font-size: var(--tgbl-label); font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; }
+.tgbl-wizard__lockup span { color: var(--tui-color-fg-muted); font-weight: 600; }
+/* A ghost button: the design's Text Button (tertiary, 40px, label in
+   the base primary), not an inline link. G-13 read it as a link. */
+.tgbl-wizard .tgbl-wizard__exit { margin-left: auto; --tui-button-fg: var(--tui-theme-primary-base);
+  --tui-control-height-md: 40px; padding-inline: 16px; }
+
+/* Stepper band — its own white strip under the top bar (G-2). */
+/* §1: 68px, white, steps centred. */
+.tgbl-wizard__stepbar { background: var(--tui-color-bg);
+  min-height: 68px; display: flex; align-items: center; justify-content: center;
+  padding: 0 var(--tgbl-gutter); }
+
+/* The header bands stay in view while a long step scrolls, as the
+   footer does: the stepper always, the top bar (and Exit setup) too
+   when the window is tall enough to spare 148px of header. */
+.tgbl-wizard__stepbar { position: sticky; top: 0; z-index: 2; }
+@media (min-height: 700px) {
+  .tgbl-wizard__topbar { position: sticky; top: 0; z-index: 3; }
+  .tgbl-wizard__stepbar { top: 80px; }
+}
+
+/* The form is the flex spine between the bands: page grows, footer sits
+   at the bottom of the viewport (G-3). */
+.tgbl-wizard form { display: flex; flex-direction: column; flex: 1; }
+
+/* The page: the grey ground runs edge to edge, content sits directly on
+   it in a centred column at the design's measure. No card (G-1). */
+/* §5: 64px above the heading and below the last block. §2: 720 unless
+   the step puts things side by side; below 1100 everything is 720. */
+.tgbl-wizard__well { flex: 1; padding: 64px var(--tgbl-gutter); }
+.tgbl-wizard__page { width: 100%; max-width: var(--tgbl-measure); margin: 0 auto;
+  display: flex; flex-direction: column; gap: 32px; }
+.tgbl-wizard__page.is-narrow { max-width: var(--tgbl-narrow); }
+.tgbl-wizard__page.is-center .tgbl-wizard__body > h2,
+.tgbl-wizard__page.is-center .tgbl-wizard__body > .step-intro { text-align: center; }
+@media (max-width: 1100px) {
+  .tgbl-wizard__page { max-width: var(--tgbl-narrow); }
+}
+/* Steps author their own markup with a margin-bottom convention, so the
+   body is a block with a default flow rhythm rather than a flex gap —
+   a gap would stack on top of those margins and pull the heading block
+   apart. Anything with its own inline margin still wins. */
+.tgbl-wizard__body { display: block; }
+/* .step-intro is excluded: it belongs to the heading above it and keeps
+   its own tight 8px, in one-column and two-column steps alike. */
+.tgbl-wizard__body > * + *:not(.step-intro),
+.tgbl-wizard .tgbl-cols > .main > * + *:not(.step-intro),
+.tgbl-wizard .tgbl-flow > * + *:not(.step-intro) { margin-top: 32px; }
+/* §5: 32px between blocks, and from the heading block to the first. */
+.tgbl-wizard__body > .step-intro + *, .tgbl-wizard__body > h2 + *:not(.step-intro) { margin-top: 32px; }
+/* A trailing note after a card group is a caption for it, not a new
+   block — but it still needs air, or it reads as card overflow. */
+.tgbl-wizard__body > .tui-option-card-group + .whisper,
+.tgbl-wizard__body > .tui-option-card-group + p { margin-top: 18px; }
+.tgbl-wizard .tgbl-flow > [hidden] { display: none; }
+
+/* Step strip — dot + label, current as a filled pill (G-5) ---------- */
+.tgbl-steps__list { display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 8px 32px; margin: 0; padding: 0; list-style: none; }
+.tgbl-steps__step { display: flex; align-items: center; gap: 8px; margin: 0;
+  min-height: 32px; font-size: var(--tgbl-body); line-height: 1.2;
+  color: var(--tui-color-fg-muted); }
+.tgbl-steps__dot { flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: #c3c4c7; }
+.tgbl-steps__step[data-state="done"] .tgbl-steps__dot,
+.tgbl-steps__step[data-state="skipped"] .tgbl-steps__dot { background: var(--tui-theme-success-base, #00a32a); }
+.tgbl-steps__step[aria-current="step"] { padding: 0 20px; border-radius: 999px;
+  background: var(--tui-theme-primary-base); color: var(--tui-color-fg-on-accent, #fff); }
+.tgbl-steps__step[aria-current="step"] .tgbl-steps__dot { display: none; }
+
+/* Type scale ---------------------------------------------------------- */
+/* Heading is regular weight at 30 — the design carries no display face
+   and no bold headline (G-9). */
+.tgbl-wizard h2 { font-family: inherit; font-size: var(--tgbl-display); font-weight: 400;
+  line-height: 1.25; letter-spacing: 0; margin: 0; padding: 0;
+  color: var(--tui-color-fg); }
+.tgbl-wizard .step-intro { font-size: var(--tgbl-lede); line-height: 1.55;
+  color: var(--tui-color-fg-muted); margin: 12px 0 0; }
+/* :where() so this reset carries no specificity of its own. As a plain
+   `.tgbl-wizard p` it was (0,1,1) and quietly beat every single-class rule
+   on a paragraph — .tgbl-done__actions, .tgbl-build__meta and
+   .tgbl-result__excerpt all had their margins zeroed by it, which is why
+   the finish screen's buttons sat flush against the sentence above them. */
+.tgbl-wizard :where(p) { font-size: var(--tgbl-body); line-height: 1.6; margin: 0; }
+/* Section labels open a block, so they carry the air above and a tight
+   gap below — steps no longer hand-tune this per instance. */
+/* Section labels are sentence case, 14/500, near-black (G-8). */
+.tgbl-wizard .lbl, .tgbl-wizard .eyebrow { display: block; font-size: var(--tgbl-label);
+  font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--tui-color-fg); margin: 24px 0 12px; }
+.tgbl-wizard__body > .lbl:first-child { margin-top: 0; }
+.tgbl-wizard .lbl + *, .tgbl-wizard .eyebrow + * { margin-top: 0; }
+
+/* A labelled field: <p class="tgbl-field"><label>Name<br/><input/></label></p> */
+.tgbl-wizard .tgbl-field { margin-top: 16px; }
+.tgbl-wizard .tgbl-field label { font-weight: 500; font-size: var(--tgbl-body); }
+.tgbl-wizard .tgbl-field input, .tgbl-wizard .tgbl-field select { margin-top: 6px; }
+.tgbl-wizard .tgbl-field__hint { display: block; margin-top: 6px; }
+
+/* Consent question pairs (framework steps.php) */
+.tgbl-wizard .tgbl-answer { margin-top: 24px; }
+.tgbl-wizard .tgbl-answer__q { font-size: var(--tgbl-title); font-weight: 500; margin: 0 0 4px; }
+.tgbl-wizard .tgbl-answer__d { font-size: var(--tgbl-body); color: var(--tui-color-fg-muted);
+  margin: 0 0 12px; }
+.tgbl-wizard .tgbl-factkey { padding: 3px 16px 3px 0; font-size: var(--tgbl-small);
+  margin: 0; letter-spacing: 0; color: var(--tui-color-fg-muted); }
+.tgbl-wizard .whisper { font-size: var(--tgbl-small); color: var(--tui-color-fg-muted); }
+.tgbl-wizard .code { font-family: var(--tgbl-font-data); font-size: var(--tgbl-body); }
+.tgbl-wizard label { font-size: var(--tgbl-body); }
+.tgbl-wizard strong, .tgbl-wizard b { font-weight: 600; }
+.tgbl-wizard a { color: var(--tui-theme-primary-base); }
+/* WP admin underlines anchors; a link-as-button must not wear it. */
+.tgbl-wizard a.tui-button, .tgbl-wizard a.tui-button:hover { text-decoration: none; }
+
+/* Fields fill the measure — a 300px input inside a 880px card is the
+   misalignment the design never has. */
+.tgbl-wizard input[type=text], .tgbl-wizard input[type=password],
+.tgbl-wizard input[type=email], .tgbl-wizard input[type=url],
+.tgbl-wizard select, .tgbl-wizard textarea { width: 100%; max-width: 100%;
+  font-family: inherit; font-size: var(--tgbl-body); }
+.tgbl-wizard .tui-field, .tgbl-wizard .tui-input-wrap { width: 100%; }
+
+/* Steps emit .tgbl-dbl between the heading block and the controls.
+   The design separates those with air, not a rule, so this is now a
+   spacer — the double hairline was a leftover from the DDD artifacts. */
+.tgbl-dbl { border: 0; height: 0; margin: 12px 0 0; }
+
+/* Footer: a full-width white band at the bottom of the viewport (G-3).
+   Left slot is where the design puts Back; empty until the flow can. */
+/* §1: 80px, #CCCCCC line above, held at the bottom of the window. */
+.tgbl-wizard__footer { display: flex; align-items: center; gap: 16px;
+  position: sticky; bottom: 0; z-index: 2;
+  height: 80px; padding: 0 var(--tgbl-gutter); background: var(--tui-color-bg);
+  border-top: 1px solid var(--tgbl-hairline); }
+
+/* Cards: white, radius 8, soft shadow, no border — the grey ground
+   provides the contrast (G-10). Selected keeps tint + 1px primary. */
+/* §3: the four-layer card shadow, 12px corners. */
+.tgbl-wizard { --tgbl-card-shadow: 0 4px 4px rgba(0,0,0,.01), 0 3px 3px rgba(0,0,0,.02),
+  0 1px 2px rgba(0,0,0,.02), 0 1px 1px rgba(0,0,0,.03); --tgbl-card-radius: 12px; }
+.tgbl-wizard .tui-option-card { --tui-option-card-padding: 20px 24px;
+  --tui-option-card-radius: var(--tgbl-card-radius); --tui-option-card-border: transparent;
+  --_control-size: 20px; box-shadow: var(--tgbl-card-shadow); }
+.tgbl-wizard .tui-option-card.is-row { --tui-option-card-padding: 16px 20px; }
+.tgbl-wizard .tui-option-card.is-selected { box-shadow: var(--tgbl-card-shadow), inset 0 0 0 1px var(--tui-theme-primary-base); }
+.tgbl-wizard .tui-option-card:hover:not(.is-selected) { --tui-option-card-border: transparent; }
+
+/* A tick in a square means "as many as you like"; a dot in a circle means
+   "one of these". TUI's is-row squares the control whichever it is, so the
+   shape is restated here from the input type the card actually holds. */
+.tgbl-wizard .tui-option-card.is-radio .tui-option-card__control {
+  border-radius: 999px; background: var(--tui-color-bg);
+  border-color: var(--tui-color-border); }
+.tgbl-wizard .tui-option-card.is-radio.is-selected .tui-option-card__control {
+  background: var(--tui-color-bg); border-color: var(--tui-theme-primary-base);
+  box-shadow: inset 0 0 0 5px var(--tui-theme-primary-base); }
+.tgbl-wizard .tui-option-card.is-checkbox .tui-option-card__control {
+  border-radius: 4px; }
+
+/* Short choices belong side by side. A four-item pick spread down 880px
+   of column is the "vertical instead of horizontal" complaint. */
+.tgbl-wizard .tui-option-card-group.is-cols-2 { grid-template-columns: repeat(2, 1fr); }
+.tgbl-wizard .tui-option-card-group.is-cols-3 { grid-template-columns: repeat(3, 1fr); }
+.tgbl-wizard .tui-option-card-group.is-cols-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 860px) {
+  .tgbl-wizard .tui-option-card-group[class*="is-cols-"] {
+    grid-template-columns: repeat(2, 1fr); }
+}
+/* Plain option (design "Basic Option"): no box, no tint — the card the
+   options sit in carries the surface (C-3). */
+.tgbl-wizard .tui-option-card.is-plain { --tui-option-card-padding: 0;
+  --tui-option-card-bg: transparent; --tui-option-card-bg-selected: transparent;
+  --tui-option-card-border: transparent; --tui-option-card-border-selected: transparent;
+  --tui-option-card-gap: 12px; box-shadow: none; border-radius: 0; }
+.tgbl-wizard .tui-option-card.is-plain.is-selected { box-shadow: none; }
+.tgbl-wizard .tui-option-card.is-plain .tui-option-card__control { margin-top: 1px; }
+.tgbl-wizard .tui-option-card.is-plain .tui-option-card__body { display: flex;
+  flex-direction: column; gap: 4px; min-width: 0; }
+.tgbl-wizard .tui-option-card-group.is-stack .tui-option-card.is-plain + .tui-option-card.is-plain { margin-top: 4px; }
+/* Nested content under an option — a field the choice reveals. Hidden
+   until the option is selected; the step's own script keeps it in step. */
+.tgbl-wizard .tui-option-card__content { display: block; margin-top: 8px; }
+.tgbl-wizard .tui-option-card__content[hidden] { display: none; }
+.tgbl-wizard .tui-option-card__content input, .tgbl-wizard .tui-option-card__content select { margin: 0; font-weight: 400; color: var(--tui-color-fg); }
+
+/* A white card that carries a section title and its controls (C-2). */
+.tgbl-card { background: var(--tui-color-bg); border-radius: var(--tgbl-card-radius); padding: 32px;
+  box-shadow: var(--tgbl-card-shadow); }
+.tgbl-wizard .tgbl-card > :first-child { margin-top: 0; }
+.tgbl-card > * + *:not(.step-intro) { margin-top: 16px; }
+/* The core steps' patterns (Welcome, Usage data, Done) live in
+   onboarding/patterns.css, linked after this block. */
+
+/* "Here is what we will set up" — a flat info panel with a title line (C-8). */
+.tgbl-summary { padding: 20px 24px; border-radius: 6px;
+  background: #f0f6fc; border: 1px solid #c5d9ed; }
+.tgbl-summary__title { display: block; font-size: var(--tgbl-title); font-weight: 500;
+  margin: 0 0 8px; color: var(--tui-color-fg); }
+.tgbl-summary p { margin: 0; }
+
+.tgbl-wizard .tui-option-card__title { font-size: var(--tgbl-title); font-weight: 500; }
+.tgbl-wizard .tui-option-card__description,
+.tgbl-wizard .tui-option-card__bullet { font-size: var(--tgbl-small); font-weight: 400; }
+/* Badges in sentence case at TUI's xs size and semibold weight (the option-card partial):
+   caps read as shouting, and 11px bold suited only caps. */
+.tgbl-wizard .tui-option-card__meta { font-size: var(--tgbl-meta); font-weight: 600;
+  color: var(--tui-theme-primary-base); font-variant-numeric: tabular-nums; }
+.tgbl-wizard .tui-option-card-group { --tui-option-card-group-gap: 24px; }
+
+/* Toggle rows — the design's Index step. A native checkbox wearing a
+   track and a thumb, so the form still works with JS off. */
+.tgbl-toggle-group { display: grid; gap: 8px; }
+.tgbl-toggle-group.is-cols-2 { grid-template-columns: repeat(2, 1fr); align-items: stretch; }
+@media (max-width: 860px) { .tgbl-toggle-group.is-cols-2 { grid-template-columns: 1fr; } }
+
+.tgbl-toggle-row { display: grid; cursor: pointer;
+  grid-template-columns: 1fr auto auto; gap: 2px 14px; align-items: center;
+  grid-template-areas: "title meta toggle";
+  padding: 14px 20px; border: 0; border-radius: 8px;
+  background: var(--tui-color-bg); box-shadow: var(--tgbl-card-shadow);
+  transition: box-shadow var(--tui-motion-duration) var(--tui-motion-timing); }
+.tgbl-toggle-row.has-desc { grid-template-areas: "title meta toggle" "desc meta toggle"; }
+.tgbl-toggle-row:hover { box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 2px 10px rgba(0,0,0,.06); }
+/* Layout rule 7, "Choose what to include": one card of toggles. In a card the
+   rows drop their own surface and sit on hairlines, as list rows. */
+.tgbl-card .tgbl-toggle-group:not(.is-cols-2) { gap: 0; }
+.tgbl-card .tgbl-toggle-group:not(.is-cols-2) .tgbl-toggle-row,
+.tgbl-card .tgbl-toggle-group:not(.is-cols-2) .tgbl-toggle-row:hover {
+  box-shadow: none; border-radius: 0; padding-inline: 0; }
+.tgbl-card .tgbl-toggle-group:not(.is-cols-2) .tgbl-toggle-row + .tgbl-toggle-row {
+  border-top: 1px solid var(--tgbl-hairline); }
+.tgbl-card .tgbl-toggle-group:not(.is-cols-2) .tgbl-toggle-row:first-child { padding-top: 0; }
+.tgbl-card .tgbl-toggle-group:not(.is-cols-2) .tgbl-toggle-row:last-child { padding-bottom: 0; }
+.tgbl-toggle-row__title { grid-area: title; font-size: var(--tgbl-title);
+  font-weight: 600; line-height: 1.35; }
+.tgbl-toggle-row__note { font-style: normal; font-weight: 600;
+  color: var(--tui-theme-primary-base); }
+.tgbl-toggle-row__desc { grid-area: desc; font-size: var(--tgbl-body);
+  color: var(--tui-color-fg-muted); line-height: 1.45; }
+.tgbl-toggle-row__meta { grid-area: meta; font-size: var(--tgbl-meta); font-weight: 600;
+  color: var(--tui-color-fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tgbl-toggle-row.is-on .tgbl-toggle-row__meta { color: var(--tui-theme-primary-base); }
+.tgbl-toggle-row .tgbl-toggle { grid-area: toggle; }
+
+/* Two-up: the control goes top-right, the copy runs the full card width. */
+.tgbl-toggle-group.is-cols-2 .tgbl-toggle-row { grid-template-columns: 1fr auto;
+  grid-template-areas: "title toggle" "meta meta"; align-items: start;
+  align-content: start; gap: 6px 12px; padding: 16px; }
+.tgbl-toggle-group.is-cols-2 .tgbl-toggle-row.has-desc {
+  grid-template-areas: "title toggle" "desc desc" "meta meta"; }
+
+/* Tint is reserved for things we DETECTED — a plugin we found active.
+   A site's own custom post types are ordinary and stay on white. */
+.tgbl-toggle-row.is-tone-detected { background: var(--tui-theme-primary-subtlest);
+  box-shadow: var(--tgbl-card-shadow), inset 0 0 0 1px var(--tui-theme-primary-subtle); }
+.tgbl-toggle-row.is-tone-detected .tgbl-toggle-row__title { color: var(--tui-theme-primary-stronger); }
+.tgbl-toggle-row.is-tone-detected .tgbl-toggle-row__desc { color: var(--tui-theme-primary-strong); }
+
+/* wp-admin styles `input[type=checkbox]` (0,1,1) — a bare .tgbl-toggle
+   (0,1,0) loses to it and renders as a blue tick box. Match on the
+   attribute too so the track actually wins. */
+.tgbl-wizard input.tgbl-toggle[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 0;
+  position: relative; width: 38px; height: 22px; min-width: 38px; border-radius: 999px;
+  background: var(--tui-color-fill-strong); cursor: pointer; border: 0; padding: 0;
+  box-shadow: none;
+  transition: background-color var(--tui-motion-duration) var(--tui-motion-timing); }
+.tgbl-wizard input.tgbl-toggle[type=checkbox]::before { content: none; }
+.tgbl-wizard input.tgbl-toggle[type=checkbox]::after { content: ""; position: absolute;
+  top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.2); margin: 0;
+  transition: transform var(--tui-motion-duration) var(--tui-motion-timing); }
+.tgbl-wizard input.tgbl-toggle[type=checkbox]:checked {
+  background: var(--tui-theme-primary-base); }
+.tgbl-wizard input.tgbl-toggle[type=checkbox]:checked::after { transform: translateX(16px); }
+.tgbl-wizard input.tgbl-toggle[type=checkbox]:focus-visible {
+  outline: var(--tui-focus-ring-width) solid var(--tui-color-focus-ring);
+  outline-offset: var(--tui-focus-ring-offset); }
+
+/* The estimate the design closes the Index step with. */
+.tgbl-estimate { display: flex; align-items: center; gap: 9px;
+  padding: 12px 16px; border-radius: 6px;
+  background: var(--tui-theme-success-subtlest);
+  color: var(--tui-theme-success-stronger);
+  font-size: var(--tgbl-body); font-weight: 600; }
+.tgbl-estimate svg { flex: none; align-self: center; }
+.tgbl-estimate b { font-variant-numeric: tabular-nums; }
+
+/* Build step — the design's two columns: what is happening on the left,
+   that it worked on the right. They are siblings in one grid rather than
+   a stack, because the whole point of the pairing is watching the index
+   fill while searching what is already in it. */
+.tgbl-build { display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  align-items: stretch; }
+@media (max-width: 860px) { .tgbl-build { grid-template-columns: 1fr; } }
+
+.tgbl-build__panel { border: 0; border-radius: 8px; box-shadow: var(--tgbl-card-shadow);
+  background: var(--tui-color-bg); padding: 20px 24px; min-width: 0; }
+.tgbl-build__head { display: flex; align-items: baseline; gap: 12px; }
+.tgbl-build__title { font-size: var(--tgbl-title); font-weight: 600; margin: 0 0 12px;
+  line-height: 1.35; }
+.tgbl-build__count { font-size: var(--tgbl-body); color: var(--tui-color-fg-muted);
+  font-variant-numeric: tabular-nums; }
+.tgbl-build__pct { margin-left: auto; font-size: var(--tgbl-meta); font-weight: 600;
+  color: var(--tui-theme-primary-base); font-variant-numeric: tabular-nums; }
+.tgbl-build__track { margin-top: 10px; height: 8px; border-radius: 999px;
+  background: var(--tui-color-fill-subtle); overflow: hidden; }
+.tgbl-build__fill { display: block; height: 100%; width: 0%; border-radius: inherit;
+  background: var(--tui-theme-primary-base); transition: width .4s ease; }
+.tgbl-build__log { list-style: none; margin: 0; padding: 12px 14px; border-radius: 8px;
+  background: var(--tui-color-bg-muted); color: var(--tui-color-fg-secondary);
+  font-family: var(--tgbl-font-data); font-size: var(--tgbl-body); line-height: 1.9;
+  max-height: 168px; overflow-y: auto; }
+.tgbl-build__log li { margin: 0; }
+.tgbl-build__meta { margin-top: 10px; font-size: var(--tgbl-body);
+  color: var(--tui-color-fg-muted); }
+
+.tgbl-search { margin: 0; }
+.tgbl-wizard input.tgbl-search__input[type=search] { width: 100%; }
+
+/* A search result: title and its kind on one line, the excerpt beneath. */
+.tgbl-results { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.tgbl-results:empty { display: none; }
+/* Inline flow, not a grid: the kind follows the title like a word does,
+   so a long title wraps and the chip trails it instead of being pinned to
+   a column of its own. */
+.tgbl-result { display: block; }
+.tgbl-result__title { font-size: var(--tgbl-title); font-weight: 600; line-height: 1.4; }
+/* No tracking: these chips carry sentence-case words ("Posts", "Tangible
+   Templates"), where letter-spacing reads as a mistake. It stays on the
+   uppercase badges, which are set in caps and need it to stay legible. */
+.tgbl-result__chip { display: inline-block; margin-left: 8px; vertical-align: 1px;
+  font-size: var(--tgbl-micro); font-weight: 700; letter-spacing: normal;
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+  background: var(--tui-theme-primary-subtlest); color: var(--tui-theme-primary-stronger); }
+.tgbl-result__excerpt { margin: 3px 0 0; font-size: var(--tgbl-body);
+  color: var(--tui-color-fg-muted); line-height: 1.5; }
+
+/* Done step — the design's centred finish: a mark, the claim, the two
+   ways onward. Anything conditional (staging paused, global search)
+   stays left-aligned below, because a notice is not a celebration. */
+.tgbl-done { text-align: center; padding: 8px 0 4px; }
+.tgbl-done__mark { display: inline-flex; align-items: center; justify-content: center;
+  width: 60px; height: 60px; border-radius: 50%; margin-bottom: 20px;
+  background: var(--tui-theme-success-subtle); color: var(--tui-theme-success-stronger); }
+.tgbl-done .step-intro { margin-left: auto; margin-right: auto; }
+.tgbl-done__actions { display: flex; flex-direction: column; align-items: center;
+  gap: 10px; margin-top: 28px; }
+.tgbl-done__actions .tui-button { min-width: 280px; justify-content: center; }
+
+.tgbl-wizard .tgbl-notice__p { margin: 0 0 10px; }
+/* No margin reset here — that would out-specify the body's flow rhythm
+   and jam the list under its heading. */
+.tgbl-wizard .tgbl-list { list-style: disc; padding-left: 20px; font-size: var(--tgbl-body);
+  line-height: 1.7; margin-bottom: 0; }
+.tgbl-wizard .tgbl-list li + li { margin-top: 4px; }
+
+/* the aside slot — content + facts panel, unchanged contract */
+.tgbl-cols { display:flex; gap:32px; align-items:flex-start; }
+.tgbl-cols .main { flex:1 1 auto; min-width:0; }
+.tgbl-aside { flex:0 0 240px; border-left:1px solid var(--tui-color-divider); padding-left:24px; }
+.tgbl-aside dl { display:grid; grid-template-columns:1fr auto; gap:6px 12px;
+  font-size:var(--tgbl-body); margin:0; }
+.tgbl-aside dt { font-size:var(--tgbl-body); font-weight:400; color:var(--tui-color-fg-muted); }
+.tgbl-aside dd { margin:0; text-align:right; font-variant-numeric: tabular-nums;
+  font-weight:600; font-size:var(--tgbl-meta); }
+
+/* the schematic — hairlines and boxes, no illustration */
+.tgbl-schem { display:flex; align-items:center; margin:8px 0 4px; }
+.tgbl-schem .snode { border:1px solid var(--tui-color-border); border-radius:8px;
+  background:var(--tui-color-bg-surface); padding:10px 14px; min-width:110px;
+  text-align:center; font-size:var(--tgbl-body); }
+.tgbl-schem .snode b { display:block; font-size:var(--tgbl-title); font-weight:600; }
+.tgbl-schem .snode .sk { font-size:var(--tgbl-micro); font-weight:600;
+  color:var(--tui-color-fg-muted); }
+.tgbl-schem .snode[data-on] { border-color:var(--tui-theme-primary-base);
+  box-shadow:inset 0 0 0 1px var(--tui-theme-primary-base); background:var(--tui-color-bg); }
+.tgbl-schem .snode[data-ghost] { border-style:dashed; opacity:.55; }
+.tgbl-schem .swire { flex:1 1 0; min-width:26px; height:1.5px; background:#9E9CF7; position:relative; }
+.tgbl-schem .swire em { position:absolute; top:-16px; left:50%; transform:translateX(-50%);
+  font-style:normal; font-size:var(--tgbl-micro); font-weight:600;
+  color:var(--tui-color-fg-muted); white-space:nowrap; }
+
+/* Plain blue text link, as drawn (G-12). */
+.tgbl-skip { color: var(--tui-theme-primary-base); background: none; border: 0;
+  cursor: pointer; padding: 0; font-size: var(--tgbl-body); font-family: inherit;
+  text-decoration: none; }
+.tgbl-skip:hover, .tgbl-skip:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 782px) {
+  .tgbl-wizard { --tgbl-gutter: 16px; --tgbl-display: 24px; }
+  .tgbl-wizard__well { padding: 28px var(--tgbl-gutter) 40px; }
+  .tgbl-wizard__page { gap: 20px; }
+  .tgbl-cols { flex-direction: column; }
+  .tgbl-aside { flex: 1 1 auto; border-left: 0; border-top: 1px solid var(--tui-color-divider);
+    padding-left: 0; padding-top: 16px; width: 100%; }
+}

@@ -1,4 +1,4 @@
-// Source of onboarding/wizard.css: rebuild with `npm run build:wizard-css`.
+// Source of assets/wizard.css: rebuild with `npm run build:css`.
 //
 // The setup wizard's styling is @tangible/ui (MIT, published on npm with its
 // SCSS sources): the component subset the wizard renders, emitted unlayered
@@ -8,6 +8,8 @@
 // their styles live here as partials (_option-card.scss, _stepper.scss, from
 // the TUI wizard element catalog) and build against the published system
 // module. Drop them once a release ships both components.
+/*! Built from styles/wizard.scss: @tangible/ui (MIT, https://www.npmjs.com/package/@tangible/ui), the OptionCard and Stepper partials beside it, and shell.css. Rebuild: npm run build:css */
+@use "sass:meta";
 @use "@tangible/ui/styles/index.scss" with (
   $components: (button, notice, checkbox, switch, progress, chip, input, text-input, field),
   $layers: false
@@ -17,3 +19,6 @@
 
 @include option-card.styles();
 @include stepper.styles();
+
+// The wizard's own rules, after the components they adjust.
+@include meta.load-css("shell.css");

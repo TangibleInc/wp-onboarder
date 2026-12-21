@@ -119,7 +119,7 @@ jobs:
           for banned in tests legacy vendor node_modules .github styles package.json; do
             if [ -e "$banned" ]; then echo "::error::$banned must not ship (.gitattributes export-ignore)"; exit 1; fi
           done
-          test -d src && test -f composer.json && test -f LICENSE
+          test -d src && test -d assets && test -f composer.json && test -f LICENSE
       - uses: actions/upload-artifact@v4
         with:
           name: onboarder-demo
@@ -140,6 +140,12 @@ jobs:
       - uses: WordPress/plugin-check-action@v1.1.9
         with:
           build-dir: ${{ runner.temp }}/plugin-check/onboarder-demo
+          # A bundled package keeps its own text domain, and the plugin's language pack
+          # translates it (tangible/wp-package-translations). Plugin Check reports every such
+          # string as a mismatch; that one code is expected, and it is the only one ignored.
+          # The structure checks hold the package to its single literal domain.
+          ignore-codes: |
+            WordPress.WP.I18n.TextDomainMismatch
 
   e2e:
     name: Browser (Playground demo site)
@@ -157,6 +163,8 @@ jobs:
         with:
           name: onboarder-demo
           path: tests/fixtures/onboarder-demo
+      - name: The committed stylesheet is what its source builds
+        run: npm run check:css
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

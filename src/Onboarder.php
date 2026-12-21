@@ -13,9 +13,9 @@ namespace Tangible\Onboarder;
  * This class also holds what the other classes share: the off switch and the
  * record of which plugins have been set up.
  *
- * Registering doesn't hook anything into WordPress yet: the setup page and the
- * redirects aren't ported. What's left of the framework's onboarding module
- * sits in legacy/ and moves here file by file.
+ * Registering gives the plugin its setup page (Screen). The redirects that
+ * lead there and the "setup pending" notice aren't ported yet: what's left of
+ * the framework's onboarding module sits in legacy/ and moves here file by file.
  */
 final class Onboarder {
     /**
@@ -79,7 +79,12 @@ final class Onboarder {
         if (null !== $known && $known !== $plugin && ($known->file ?? '') !== ($plugin->file ?? '')) {
             throw new \LogicException(esc_html("Onboarder::register(): the slug \"{$slug}\" is already registered by another plugin"));
         }
+        $new = !isset(self::$plugins[$slug]);
         self::$plugins[$slug] = ['plugin' => $plugin, 'args' => $args];
+        // A disabled onboarder adds nothing to WordPress: no page, no hooks.
+        if ($new && !self::is_disabled()) {
+            Screen::add($slug);
+        }
     }
 
     /** The object a plugin registered with, or null for a slug that never registered. */
