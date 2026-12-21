@@ -6,11 +6,15 @@
   "scripts": {
     "fixture": "cd tests/fixtures/onboarder-demo && rm -rf vendor jetpack_vendor composer.lock && composer update --no-dev --no-interaction --no-progress",
     "dev": "npm run fixture && npm run site",
-    "site": "wp-playground-cli server --php=8.2 --port=9400 --login --blueprint=tests/blueprint.json --mount=./tests/fixtures/onboarder-demo:/wordpress/wp-content/plugins/onboarder-demo --mount=./src:/wordpress/wp-content/plugins/onboarder-demo/jetpack_vendor/tangible/wp-onboarder/src",
-    "test:e2e": "playwright test"
+    "site": "wp-playground-cli server --php=8.2 --port=9400 --login --blueprint=tests/blueprint.json --mount=./tests/fixtures/onboarder-demo:/wordpress/wp-content/plugins/onboarder-demo --mount=./src:/wordpress/wp-content/plugins/onboarder-demo/jetpack_vendor/tangible/wp-onboarder/src --mount=./assets:/wordpress/wp-content/plugins/onboarder-demo/jetpack_vendor/tangible/wp-onboarder/assets",
+    "test:e2e": "playwright test",
+    "build:css": "sass --no-source-map --style=compressed --load-path=node_modules styles/wizard.scss assets/wizard.css",
+    "check:css": "sass --quiet --no-source-map --style=compressed --load-path=node_modules styles/wizard.scss | cmp - assets/wizard.css"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
-    "@wp-playground/cli": "^3.0.0"
+    "@tangible/ui": "0.2.13",
+    "@wp-playground/cli": "^3.0.0",
+    "sass": "1.109.0"
   }
 }

@@ -2,7 +2,7 @@
 
 `tangible/wp-onboarder` is a first-run setup wizard for WordPress plugins: steps, scopes and update traps, with no remote code.
 
-**Status: being ported. There's no release yet.** Ported so far: the plan resolver (`Plan`), update traps (`Traps`), registration, the off switch and the onboarded record (`Onboarder`), activation tracking (`Activation`) and the wizard's submission logic (`Wizard`). Nothing is hooked into WordPress yet: the setup page, redirects and notice come next. The wizard is the onboarding module of [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `310d303`. What's left of that code sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` file by file, under new names: options, hooks and constants are `tangible_onboarder_*`, sharing nothing with the framework's `tangible_onboarding_*`.
+**Status: being ported. There's no release yet.** Ported so far: the plan resolver (`Plan`), update traps (`Traps`), registration, the off switch and the onboarded record (`Onboarder`), activation tracking (`Activation`) and the wizard's submission logic (`Wizard`). The setup page (`Screen`), its render helpers (`Ui`) and its stylesheet are in too, so a registered plugin has a working wizard at `admin.php?page={slug}-setup`. Still to come: the redirects that lead there, the "setup pending" notice, and the Welcome and Done steps. The wizard is the onboarding module of [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `310d303`. What's left of that code sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` file by file, under new names: options, hooks and constants are `tangible_onboarder_*`, sharing nothing with the framework's `tangible_onboarding_*`.
 
 ## What it will be
 
@@ -50,6 +50,7 @@ npm run dev
 # Browser tests against that site (starts it if it isn't running).
 npm run fixture   # once, and after changing composer.json or .gitattributes
 npm run test:e2e
+npm run build:css # after changing anything in styles/; the built assets/wizard.css is committed
 ```
 
 ## Layout
