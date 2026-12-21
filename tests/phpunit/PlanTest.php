@@ -23,6 +23,14 @@ class PlanTest extends WP_UnitTestCase {
     parent::tearDown();
   }
 
+  function test_no_plugin_slug_can_land_on_the_site_wide_state() {
+    $this->assertSame('tangible_onboarder_site_state', Plan::SITE_STATE);
+    $this->assertSame(Plan::SITE_STATE, Plan::state_key('example', 'site'));
+    $this->assertStringStartsNotWith(Plan::PLUGIN_STATE_PREFIX, Plan::SITE_STATE);
+    // A plugin whose slug is "site" keeps its own answers to itself.
+    $this->assertNotSame(Plan::SITE_STATE, Plan::state_key('site', 'plugin'));
+  }
+
   // ── registration ─────────────────────────────────────────────────
 
   function test_steps_are_contributed_through_the_filter() {
@@ -231,7 +239,7 @@ class PlanTest extends WP_UnitTestCase {
     });
     Plan::mark('plugin-a', 'steward', 'done');
     $this->assertCount(0, Plan::resolve('plugin-b', (object) [])['steps']);
-    delete_option('tangible_onboarder_state__site');
+    delete_option(Plan::SITE_STATE);
   }
 
   function test_an_unknown_mark_status_is_rejected() {
