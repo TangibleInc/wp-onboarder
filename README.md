@@ -38,6 +38,11 @@ WP_TESTS_DB_HOST=127.0.0.1 WP_TESTS_DB_USER=root WP_TESTS_DB_PASSWORD= composer 
 # no hooks at file scope, one literal text domain.
 composer check
 
+# Code style and static analysis, set up as in TangibleInc/lms-monorepo:
+# PHP-CS-Fixer (Symfony rules, 4 spaces) and Phan, both over src/.
+composer cs-check   # composer cs-fix to apply
+composer phan
+
 # The demo site: WordPress Playground on http://127.0.0.1:9400, logged in, with the
 # demo plugin active. src/ is mounted live, so PHP edits show on reload.
 npm run dev

@@ -6,3 +6,4 @@
 /tests/fixtures/*/vendor/
 /tests/fixtures/*/jetpack_vendor/
 /tests/fixtures/*/composer.lock
+/.php-cs-fixer.cache

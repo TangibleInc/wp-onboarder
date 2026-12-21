@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tangible\Onboarder;
 
-defined( 'ABSPATH' ) || exit;
+\defined('ABSPATH') || exit;
 
 /**
  * The setup wizard's entry point.
@@ -13,9 +13,9 @@ defined( 'ABSPATH' ) || exit;
  * with its history, and moves here file by file.
  */
 final class Onboarder {
-	/**
-	 * Version of what the onboarder stores (options and their shape). A copy
-	 * that finds a newer number than its own leaves that state alone.
-	 */
-	public const SCHEMA = 1;
+    /**
+     * Version of what the onboarder stores (options and their shape). A copy
+     * that finds a newer number than its own leaves that state alone.
+     */
+    public const SCHEMA = 1;
 }

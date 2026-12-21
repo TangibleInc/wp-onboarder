@@ -70,6 +70,33 @@ jobs:
           coverage: none
       - run: composer check
 
+  code-style:
+    name: Code style (PHP-CS-Fixer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: composer cs-check
+
+  phan:
+    name: Static analysis (Phan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: ast
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: composer phan
+
   fixture:
     name: Build the demo plugin
     runs-on: ubuntu-latest
