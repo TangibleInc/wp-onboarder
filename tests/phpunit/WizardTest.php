@@ -1,0 +1,234 @@
+<?php
+
+use Tangible\Onboarder\Onboarder;
+use Tangible\Onboarder\Plan;
+use Tangible\Onboarder\Plugin;
+use Tangible\Onboarder\Wizard;
+
+/**
+ * Wizard shell — the submission logic, without HTTP.
+ */
+class WizardTest extends WP_UnitTestCase {
+
+  function tearDown(): void {
+    remove_all_filters(Plan::FILTER);
+    remove_all_filters(Wizard::FACTS_FILTER);
+    remove_all_filters(Wizard::EXIT_URL_FILTER);
+    delete_option('tangible_onboarder_state__example');
+    unset($_POST['answer']);
+    parent::tearDown();
+  }
+
+  private function steps($steps) {
+    add_filter(Plan::FILTER, function ($all) use ($steps) {
+      return array_merge($all, $steps);
+    });
+  }
+
+  private function submit($step, $do) {
+    return Wizard::handle_submission('example', [ 'step' => $step, 'do' => $do ]);
+  }
+
+  private function plan() {
+    return Plan::resolve('example', Wizard::facts('example'));
+  }
+
+  function test_continue_runs_handle_before_marking_done() {
+    $handled = [];
+    $this->steps([[ 'id' => 'engine',
+      'handle' => function () use (&$handled) { $handled[] = 'engine'; return true; } ]]);
+
+    $this->assertSame('engine', $this->submit('engine', 'continue'));
+    $this->assertSame(['engine'], $handled);
+    $this->assertCount(0, $this->plan()['steps']);
+  }
+
+  function test_handle_returning_false_keeps_the_step_open() {
+    // Validation failure is not completion: nothing recorded, step stays.
+    $this->steps([[ 'id' => 'engine', 'handle' => '__return_false' ]]);
+    $this->assertNull($this->submit('engine', 'continue'));
+    $this->assertCount(1, $this->plan()['steps']);
+  }
+
+  function test_only_the_current_step_accepts_a_submission() {
+    // A stale tab posting a later (or earlier) step must not run handlers.
+    $this->steps([[ 'id' => 'first' ], [ 'id' => 'second' ]]);
+    $this->assertNull($this->submit('second', 'continue'));
+    $this->assertSame('first', $this->submit('first', 'continue'));
+    $this->assertSame('second', $this->submit('second', 'continue'));
+  }
+
+  function test_an_answer_button_is_a_continue_carrying_its_answer() {
+    // Footer answer buttons post do=answer:<value>; the handler reads it.
+    $seen = [];
+    $this->steps([[ 'id' => 'ask', 'actions' => [ 'no' => [ 'label' => 'No' ], 'yes' => [ 'label' => 'Yes' ] ],
+      'handle' => function () use (&$seen) { $seen[] = $_POST['answer'] ?? null; return true; } ]]);
+    $this->assertSame('ask', $this->submit('ask', 'answer:yes'));
+    $this->assertSame(['yes'], $seen);
+    unset($_POST['answer']);
+    // Nothing after the colon is not an answer.
+    $this->assertNull($this->submit('ask', 'answer:'));
+  }
+
+  function test_skip_respects_skippable_false() {
+    $this->steps([[ 'id' => 'consent', 'skippable' => false ]]);
+    $this->assertNull($this->submit('consent', 'skip'));
+    $this->assertCount(1, $this->plan()['steps']);
+  }
+
+  function test_skip_runs_on_skip_and_records_skipped() {
+    $skipped = [];
+    $this->steps([[ 'id' => 'connect',
+      'on_skip' => function ($plugin, $step) use (&$skipped) { $skipped[] = $step['id']; } ]]);
+    $this->assertSame('connect', $this->submit('connect', 'skip'));
+    $this->assertSame(['connect'], $skipped);
+    $this->assertSame('skipped', $this->plan()['rail'][0]['state']);
+  }
+
+  function test_anything_but_continue_skip_or_back_is_ignored() {
+    $this->steps([[ 'id' => 'engine' ]]);
+    $this->assertNull($this->submit('engine', 'delete'));
+    $this->assertNull($this->submit('', 'continue'));
+    $this->assertNull(Wizard::handle_submission('example', [ 'step' => ['engine'], 'do' => ['continue'] ]));
+    $this->assertCount(1, $this->plan()['steps']);
+  }
+
+  function test_a_handler_wp_error_keeps_the_step_open_and_stores_the_reason() {
+    $this->steps([[ 'id' => 'creds', 'submit_label' => 'Test connection',
+      'handle' => function () { return new WP_Error('x', 'That key has no write access.'); } ]]);
+    wp_set_current_user(self::factory()->user->create());
+
+    $this->assertNull($this->submit('creds', 'continue'));
+    $this->assertSame('That key has no write access.', get_transient(Wizard::error_key('example')));
+    // And nothing was marked: the step is still the plan's current.
+    $this->assertSame('creds', $this->plan()['current']);
+    delete_transient(Wizard::error_key('example'));
+  }
+
+  function test_the_error_is_kept_per_user() {
+    wp_set_current_user(self::factory()->user->create());
+    $mine = Wizard::error_key('example');
+    wp_set_current_user(self::factory()->user->create());
+    $this->assertNotSame($mine, Wizard::error_key('example'));
+    $this->assertStringStartsWith('tangible_onboarder_error__example__', $mine);
+  }
+
+  function test_back_reopens_the_step_before() {
+    $this->steps([[ 'id' => 'first', 'weight' => 1 ], [ 'id' => 'second', 'weight' => 2 ]]);
+    $this->assertSame('first', $this->submit('first', 'continue'));
+    $this->assertSame('second', $this->plan()['current']);
+
+    $this->assertSame('first', $this->submit('second', 'back'));
+    $this->assertSame('first', $this->plan()['current']);
+  }
+
+  function test_back_from_the_first_step_goes_nowhere() {
+    $this->steps([[ 'id' => 'first' ]]);
+    $this->assertNull($this->submit('first', 'back'));
+  }
+
+  function test_back_skips_a_step_that_would_not_reopen_unless_it_clears_itself() {
+    // 'licence' stops being needed once its own setting exists, so removing
+    // its record alone would not bring it back.
+    $this->steps([
+      [ 'id' => 'licence', 'weight' => 1, 'needed' => fn () => !get_option('example_licence') ],
+      [ 'id' => 'second', 'weight' => 2 ],
+    ]);
+    $this->assertSame('licence', $this->submit('licence', 'continue'));
+    update_option('example_licence', 'key');
+    $this->assertNull($this->submit('second', 'back'));
+
+    remove_all_filters(Plan::FILTER);
+    $this->steps([
+      [ 'id' => 'licence', 'weight' => 1, 'needed' => fn () => !get_option('example_licence'),
+        'on_back' => function () { delete_option('example_licence'); } ],
+      [ 'id' => 'second', 'weight' => 2 ],
+    ]);
+    $this->assertSame('licence', $this->submit('second', 'back'));
+    $this->assertFalse(get_option('example_licence'));
+    $this->assertSame('licence', $this->plan()['current']);
+  }
+
+  function test_a_step_can_ask_for_a_redirect_once_it_completes() {
+    $this->steps([
+      [ 'id' => 'first', 'weight' => 1 ],
+      [ 'id' => 'done', 'weight' => 2, 'redirect_to' => 'https://example.test/open' ],
+    ]);
+    $this->submit('first', 'continue');
+    $this->assertNull(Wizard::pending_redirect());
+    $this->assertSame('done', $this->submit('done', 'continue'));
+    $this->assertSame('https://example.test/open', Wizard::pending_redirect());
+    // The next submission starts with none.
+    $this->submit('done', 'continue');
+    $this->assertNull(Wizard::pending_redirect());
+  }
+
+  function test_callbacks_receive_the_registered_plugin() {
+    $plugin = Onboarder::register('example', [ 'title' => 'Example' ]);
+    $got = null;
+    $this->steps([[ 'id' => 'engine', 'handle' => function ($p) use (&$got) { $got = $p; return true; } ]]);
+    $this->submit('engine', 'continue');
+    $this->assertSame($plugin, $got);
+  }
+
+  function test_facts_start_empty_and_the_filter_supplies_them() {
+    $this->assertEquals((object) [], Wizard::facts('example'));
+
+    add_filter(Wizard::FACTS_FILTER, function ($facts, $name) {
+      $facts->seen = $name;
+      return $facts;
+    }, 10, 2);
+    $this->assertSame('example', Wizard::facts('example')->seen);
+
+    // A filter that returns nonsense doesn't break the plan.
+    add_filter(Wizard::FACTS_FILTER, '__return_false', 20);
+    $this->assertEquals((object) [], Wizard::facts('example'));
+  }
+
+  function test_steps_left_counts_questions_and_not_terminal_steps() {
+    $this->steps([[ 'id' => 'first', 'weight' => 1 ], [ 'id' => 'done', 'weight' => 2, 'terminal' => true ]]);
+    $this->assertSame(1, Wizard::steps_left('example'));
+    $this->submit('first', 'continue');
+    $this->assertSame(['done'], array_column($this->plan()['steps'], 'id'));
+    $this->assertSame([], Wizard::pending_questions($this->plan()));
+    $this->assertSame(0, Wizard::steps_left('example'));
+  }
+
+  function test_exit_leads_to_the_plugins_url_then_the_filter_then_the_dashboard() {
+    $this->assertSame(admin_url(), Wizard::exit_url(null));
+    $this->assertSame(admin_url(), Wizard::exit_url(Onboarder::register('example')));
+
+    add_filter(Wizard::EXIT_URL_FILTER, fn () => 'https://example.test/hub');
+    $this->assertSame('https://example.test/hub', Wizard::exit_url(Onboarder::register('example')));
+
+    $own = Onboarder::register('example', [ 'exit_url' => 'https://example.test/settings' ]);
+    $this->assertSame('https://example.test/settings', Wizard::exit_url($own));
+  }
+
+  function test_the_setup_page_is_named_after_the_plugin() {
+    $this->assertSame('example-setup', Wizard::setup_slug('example'));
+    $this->assertSame(admin_url('admin.php?page=example-setup'), Wizard::setup_url('example'));
+  }
+
+  function test_registering_records_the_plugin() {
+    $plugin = Onboarder::register('example', [
+      'title' => 'Example', 'file' => WP_PLUGIN_DIR . '/example/example.php',
+      'version' => 2.13, 'logo' => 'https://example.test/logo.svg', 'welcome' => [ 'headline' => 'Hi' ],
+    ]);
+    $this->assertInstanceOf(Plugin::class, $plugin);
+    $this->assertSame($plugin, Onboarder::plugin('example'));
+    $this->assertSame($plugin, Onboarder::registered()['example']);
+    $this->assertSame('Example', $plugin->title);
+    $this->assertSame('example/example.php', $plugin->basename());
+    $this->assertSame('2.13', $plugin->version);
+    $this->assertSame([ 'headline' => 'Hi' ], $plugin->args['welcome']);
+
+    $bare = Onboarder::register('bare');
+    $this->assertSame('bare', $bare->title);
+    $this->assertSame('', $bare->basename());
+    $this->assertNull(Onboarder::plugin('never-registered'));
+
+    $this->expectException(InvalidArgumentException::class);
+    Onboarder::register('');
+  }
+}

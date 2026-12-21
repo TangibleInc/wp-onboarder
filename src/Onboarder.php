@@ -9,10 +9,13 @@ namespace Tangible\Onboarder;
 /**
  * The setup wizard's entry point.
  *
- * So far it holds what the other classes share: the off switch and the record
- * of which plugins have been set up. Registration and the wizard itself aren't
- * ported yet: what's left of the framework's onboarding module sits in legacy/
- * and moves here file by file.
+ * A plugin calls register() once, and adds its steps through Plan's filter.
+ * This class also holds what the other classes share: the off switch and the
+ * record of which plugins have been set up.
+ *
+ * Registering doesn't hook anything into WordPress yet: the setup page and the
+ * redirects aren't ported. What's left of the framework's onboarding module
+ * sits in legacy/ and moves here file by file.
  */
 final class Onboarder {
     /**
@@ -28,6 +31,57 @@ final class Onboarder {
      * already set up.
      */
     public const ONBOARDED = 'tangible_onboarder_onboarded';
+
+    /** @var array<string, Plugin> */
+    private static array $plugins = [];
+
+    /**
+     * Tell the onboarder about a plugin. Returns what was recorded, which is
+     * also what the plugin's step callbacks receive.
+     *
+     * $args (all optional):
+     *   title     the name people see. Default: $name.
+     *   file      the plugin's main file (__FILE__ there). The activation
+     *             redirect and the Plugins-screen link need it.
+     *   version   the plugin's version. Update traps need it.
+     *   logo      URL of the plugin's own logo, for the top bar.
+     *   exit_url  where "Exit setup" leads. See Wizard::exit_url().
+     *
+     * Anything else is kept in Plugin::$args for the steps that read it.
+     * Registering a name again replaces what was there.
+     *
+     * @param string $name the plugin's slug
+     * @param array<string, mixed> $args
+     */
+    public static function register(string $name, array $args = []): Plugin {
+        if ('' === $name) {
+            throw new \InvalidArgumentException('Onboarder::register() needs the plugin\'s slug');
+        }
+        $text = static fn (string $key): string => \is_scalar($args[$key] ?? null) ? (string) $args[$key] : '';
+
+        return self::$plugins[$name] = new Plugin(
+            $name,
+            '' !== $text('title') ? $text('title') : $name,
+            $text('file'),
+            $text('version'),
+            $text('logo'),
+            $args,
+        );
+    }
+
+    /** One registered plugin, or null for a name that never registered. */
+    public static function plugin(string $name): ?Plugin {
+        return self::$plugins[$name] ?? null;
+    }
+
+    /**
+     * Every plugin registered on this request, by name.
+     *
+     * @return array<string, Plugin>
+     */
+    public static function registered(): array {
+        return self::$plugins;
+    }
 
     /**
      * The site-wide off switch, for agency provisioning and the like: no
