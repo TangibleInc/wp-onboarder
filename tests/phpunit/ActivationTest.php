@@ -76,12 +76,12 @@ class ActivationTest extends WP_UnitTestCase {
   function test_only_a_sole_never_onboarded_wizard_is_guessed() {
     // The registry is per request and other tests register too, so every
     // plugin but ours is marked as set up first.
-    Onboarder::register('soletest');
-    foreach (array_keys(Onboarder::registered()) as $name) {
+    Onboarder::register((object) [ 'slug' => 'soletest' ]);
+    foreach (Onboarder::registered() as $name) {
       if ($name !== 'soletest') Onboarder::mark_onboarded($name);
     }
     $this->assertSame('soletest', Activation::sole_unonboarded());
-    Onboarder::register('othertest');
+    Onboarder::register((object) [ 'slug' => 'othertest' ]);
     $this->assertNull(Activation::sole_unonboarded());
   }
 }

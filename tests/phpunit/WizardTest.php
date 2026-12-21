@@ -2,7 +2,6 @@
 
 use Tangible\Onboarder\Onboarder;
 use Tangible\Onboarder\Plan;
-use Tangible\Onboarder\Plugin;
 use Tangible\Onboarder\Wizard;
 
 /**
@@ -163,8 +162,9 @@ class WizardTest extends WP_UnitTestCase {
     $this->assertNull(Wizard::pending_redirect());
   }
 
-  function test_callbacks_receive_the_registered_plugin() {
-    $plugin = Onboarder::register('example', [ 'title' => 'Example' ]);
+  function test_callbacks_receive_the_object_the_plugin_registered_with() {
+    $plugin = (object) [ 'slug' => 'example', 'title' => 'Example' ];
+    Onboarder::register($plugin);
     $got = null;
     $this->steps([[ 'id' => 'engine', 'handle' => function ($p) use (&$got) { $got = $p; return true; } ]]);
     $this->submit('engine', 'continue');
@@ -195,14 +195,16 @@ class WizardTest extends WP_UnitTestCase {
   }
 
   function test_exit_leads_to_the_plugins_url_then_the_filter_then_the_dashboard() {
-    $this->assertSame(admin_url(), Wizard::exit_url(null));
-    $this->assertSame(admin_url(), Wizard::exit_url(Onboarder::register('example')));
+    $plugin = (object) [ 'slug' => 'example' ];
+    $this->assertSame(admin_url(), Wizard::exit_url('never-registered'));
+    Onboarder::register($plugin);
+    $this->assertSame(admin_url(), Wizard::exit_url('example'));
 
     add_filter(Wizard::EXIT_URL_FILTER, fn () => 'https://example.test/hub');
-    $this->assertSame('https://example.test/hub', Wizard::exit_url(Onboarder::register('example')));
+    $this->assertSame('https://example.test/hub', Wizard::exit_url('example'));
 
-    $own = Onboarder::register('example', [ 'exit_url' => 'https://example.test/settings' ]);
-    $this->assertSame('https://example.test/settings', Wizard::exit_url($own));
+    Onboarder::register($plugin, [ 'exit_url' => 'https://example.test/settings' ]);
+    $this->assertSame('https://example.test/settings', Wizard::exit_url('example'));
   }
 
   function test_the_setup_page_is_named_after_the_plugin() {
@@ -210,25 +212,43 @@ class WizardTest extends WP_UnitTestCase {
     $this->assertSame(admin_url('admin.php?page=example-setup'), Wizard::setup_url('example'));
   }
 
-  function test_registering_records_the_plugin() {
-    $plugin = Onboarder::register('example', [
-      'title' => 'Example', 'file' => WP_PLUGIN_DIR . '/example/example.php',
-      'version' => 2.13, 'logo' => 'https://example.test/logo.svg', 'welcome' => [ 'headline' => 'Hi' ],
-    ]);
-    $this->assertInstanceOf(Plugin::class, $plugin);
+  function test_registering_reads_the_plugin_object_and_keeps_the_args() {
+    $plugin = (object) [
+      'slug' => 'example', 'title' => 'Example', 'version' => 2.13,
+      'file' => WP_PLUGIN_DIR . '/example/example.php',
+    ];
+    Onboarder::register($plugin, [ 'logo' => 'https://example.test/logo.svg', 'welcome' => [ 'headline' => 'Hi' ] ]);
+
     $this->assertSame($plugin, Onboarder::plugin('example'));
-    $this->assertSame($plugin, Onboarder::registered()['example']);
-    $this->assertSame('Example', $plugin->title);
-    $this->assertSame('example/example.php', $plugin->basename());
-    $this->assertSame('2.13', $plugin->version);
-    $this->assertSame([ 'headline' => 'Hi' ], $plugin->args['welcome']);
+    $this->assertContains('example', Onboarder::registered());
+    $this->assertSame('Example', Onboarder::title('example'));
+    $this->assertSame('2.13', Onboarder::version('example'));
+    $this->assertSame('example/example.php', Onboarder::basename('example'));
+    $this->assertSame([ 'headline' => 'Hi' ], Onboarder::args('example')['welcome']);
+  }
 
-    $bare = Onboarder::register('bare');
-    $this->assertSame('bare', $bare->title);
-    $this->assertSame('', $bare->basename());
+  function test_any_object_with_a_slug_registers() {
+    // A typed, read-only object, as a shared Plugin class would be.
+    $typed = new class('typed', 'Typed', '1.0.0') {
+      function __construct(public readonly string $slug, public readonly string $title, public readonly string $version) {}
+    };
+    Onboarder::register($typed);
+    $this->assertSame('Typed', Onboarder::title('typed'));
+    // Nothing but a slug: the title falls back to it, the rest is empty.
+    Onboarder::register((object) [ 'slug' => 'bare' ]);
+    $this->assertSame('bare', Onboarder::title('bare'));
+    $this->assertSame('', Onboarder::version('bare'));
+    $this->assertSame('', Onboarder::basename('bare'));
+  }
+
+  function test_a_slug_that_never_registered_has_nothing() {
     $this->assertNull(Onboarder::plugin('never-registered'));
+    $this->assertSame([], Onboarder::args('never-registered'));
+    $this->assertSame('never-registered', Onboarder::title('never-registered'));
+  }
 
+  function test_an_object_without_a_slug_is_refused() {
     $this->expectException(InvalidArgumentException::class);
-    Onboarder::register('');
+    Onboarder::register((object) [ 'title' => 'No slug' ]);
   }
 }

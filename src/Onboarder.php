@@ -32,55 +32,88 @@ final class Onboarder {
      */
     public const ONBOARDED = 'tangible_onboarder_onboarded';
 
-    /** @var array<string, Plugin> */
+    /** @var array<string, array{plugin: object, args: array<string, mixed>}> */
     private static array $plugins = [];
 
     /**
-     * Tell the onboarder about a plugin. Returns what was recorded, which is
-     * also what the plugin's step callbacks receive.
+     * Tell the onboarder about a plugin.
      *
-     * $args (all optional):
-     *   title     the name people see. Default: $name.
-     *   file      the plugin's main file (__FILE__ there). The activation
-     *             redirect and the Plugins-screen link need it.
-     *   version   the plugin's version. Update traps need it.
-     *   logo      URL of the plugin's own logo, for the top bar.
-     *   exit_url  where "Exit setup" leads. See Wizard::exit_url().
+     * $plugin is the object that describes the plugin, the same one it hands
+     * to every Tangible package it uses. The onboarder reads four public
+     * properties from it and requires no particular class:
      *
-     * Anything else is kept in Plugin::$args for the steps that read it.
-     * Registering a name again replaces what was there.
+     *   slug     required: the key everything is recorded under
+     *   title    the name people see. Default: the slug
+     *   version  the plugin's version. Update traps need it
+     *   file     the plugin's main file. The activation redirect and the
+     *            Plugins-screen link need it
      *
-     * @param string $name the plugin's slug
+     * The same object is what the plugin's step callbacks receive.
+     *
+     * $args is what only the onboarder needs (all optional):
+     *
+     *   logo      URL of the plugin's own logo, for the top bar
+     *   exit_url  where "Exit setup" leads. See Wizard::exit_url()
+     *
+     * Anything else is kept for the steps that read it: see args().
+     * Registering a slug again replaces what was there.
+     *
      * @param array<string, mixed> $args
      */
-    public static function register(string $name, array $args = []): Plugin {
-        if ('' === $name) {
-            throw new \InvalidArgumentException('Onboarder::register() needs the plugin\'s slug');
+    public static function register(object $plugin, array $args = []): void {
+        $slug = $plugin->slug ?? null;
+        if (!\is_string($slug) || '' === $slug) {
+            throw new \InvalidArgumentException('Onboarder::register() needs a plugin object with a slug');
         }
-        $text = static fn (string $key): string => \is_scalar($args[$key] ?? null) ? (string) $args[$key] : '';
-
-        return self::$plugins[$name] = new Plugin(
-            $name,
-            '' !== $text('title') ? $text('title') : $name,
-            $text('file'),
-            $text('version'),
-            $text('logo'),
-            $args,
-        );
+        self::$plugins[$slug] = ['plugin' => $plugin, 'args' => $args];
     }
 
-    /** One registered plugin, or null for a name that never registered. */
-    public static function plugin(string $name): ?Plugin {
-        return self::$plugins[$name] ?? null;
+    /** The object a plugin registered with, or null for a slug that never registered. */
+    public static function plugin(string $slug): ?object {
+        return self::$plugins[$slug]['plugin'] ?? null;
     }
 
     /**
-     * Every plugin registered on this request, by name.
+     * What a plugin told register() beside the plugin object.
      *
-     * @return array<string, Plugin>
+     * @return array<string, mixed>
+     */
+    public static function args(string $slug): array {
+        return self::$plugins[$slug]['args'] ?? [];
+    }
+
+    /**
+     * The slugs registered on this request.
+     *
+     * @return list<string>
      */
     public static function registered(): array {
-        return self::$plugins;
+        return array_map('strval', array_keys(self::$plugins));
+    }
+
+    /** The name people see: the plugin's title, else its slug. */
+    public static function title(string $slug): string {
+        $title = self::property($slug, 'title');
+
+        return '' !== $title ? $title : $slug;
+    }
+
+    /** The plugin's version, or '' when it gave none. */
+    public static function version(string $slug): string {
+        return self::property($slug, 'version');
+    }
+
+    /** The plugin as WordPress lists it ("folder/file.php"), or '' when it gave no file. */
+    public static function basename(string $slug): string {
+        $file = self::property($slug, 'file');
+
+        return '' === $file ? '' : plugin_basename($file);
+    }
+
+    private static function property(string $slug, string $name): string {
+        $value = self::plugin($slug)->{$name} ?? null;
+
+        return \is_scalar($value) ? (string) $value : '';
     }
 
     /**

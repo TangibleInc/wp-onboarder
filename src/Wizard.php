@@ -29,8 +29,8 @@ namespace Tangible\Onboarder;
  *   on_back callable($plugin, $step) — when Back returns to this step, to
  *           clear what it saved.
  *
- * $plugin is the Plugin that Onboarder::register() returned, or null for a
- * name that never registered.
+ * $plugin is the object the plugin registered with (Onboarder::register), or
+ * null for a slug that never registered.
  *
  * Facts arrive through `tangible_onboarder_facts` ($facts, $plugin_name). They
  * start empty: this package knows nothing about licences or accounts. Whatever
@@ -135,12 +135,12 @@ final class Wizard {
      * Where leaving setup goes: the plugin's `exit_url`, else whatever the
      * filter answers, else the dashboard.
      */
-    public static function exit_url(?Plugin $plugin): string {
-        $url = $plugin ? ($plugin->args['exit_url'] ?? '') : '';
+    public static function exit_url(string $plugin_name): string {
+        $url = Onboarder::args($plugin_name)['exit_url'] ?? '';
         if (\is_string($url) && '' !== $url) {
             return $url;
         }
-        $url = apply_filters(self::EXIT_URL_FILTER, admin_url(), $plugin);
+        $url = apply_filters(self::EXIT_URL_FILTER, admin_url(), $plugin_name);
 
         return \is_string($url) && '' !== $url ? $url : admin_url();
     }

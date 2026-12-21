@@ -128,7 +128,7 @@ final class Activation {
      */
     public static function sole_unonboarded(): ?string {
         $never = array_values(array_filter(
-            array_keys(Onboarder::registered()),
+            Onboarder::registered(),
             static fn (string $name): bool => !Onboarder::was_onboarded($name)
         ));
 
