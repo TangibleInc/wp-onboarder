@@ -1,10 +1,9 @@
 <?php
-namespace tests\framework;
 
-use tangible\onboarding;
+use Tangible\Onboarder\Plan;
 
 /**
- * Onboarding module — the resolver core.
+ * The resolver core.
  *
  * The model under test: onboarding is NOT a state machine with a stored
  * current-step. It is a plan resolved fresh from facts each time —
@@ -14,13 +13,13 @@ use tangible\onboarding;
  * account-scoped facts are resolved server-side by the caller and only ride in
  * through $facts, which is why nothing here ever writes an account fact.
  */
-class Onboarding_TestCase extends \WP_UnitTestCase {
+class PlanTest extends WP_UnitTestCase {
 
-  static $filter = 'tangible_onboarding_steps';
+  static $filter = Plan::FILTER;
 
   function tearDown(): void {
     remove_all_filters(self::$filter);
-    delete_option('tangible_onboarding_state__example');
+    delete_option('tangible_onboarder_state__example');
     parent::tearDown();
   }
 
@@ -32,7 +31,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     }, 10, 2);
 
-    $plan = onboarding\resolve_plan('example', (object) []);
+    $plan = Plan::resolve('example', (object) []);
     $this->assertSame(['engine'], array_column($plan['steps'], 'id'));
   }
 
@@ -42,7 +41,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     });
     $this->expectException(\Exception::class);
-    onboarding\resolve_plan('example', (object) []);
+    Plan::resolve('example', (object) []);
   }
 
   function test_duplicate_ids_are_rejected() {
@@ -52,7 +51,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     });
     $this->expectException(\Exception::class);
-    onboarding\resolve_plan('example', (object) []);
+    Plan::resolve('example', (object) []);
   }
 
   // ── the resolver ──────────────────────────────────────────────────
@@ -65,7 +64,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     }, 10, 2);
 
-    $plan = onboarding\resolve_plan('example', (object) []);
+    $plan = Plan::resolve('example', (object) []);
 
     // The plan runs only what is needed…
     $this->assertSame(['engine'], array_column($plan['steps'], 'id'));
@@ -83,11 +82,11 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       $steps[] = [ 'id' => 'engine' ];
       return $steps;
     });
-    $plan = onboarding\resolve_plan('example', (object) []);
+    $plan = Plan::resolve('example', (object) []);
     $this->assertSame(['engine'], array_column($plan['rail'], 'id'));
     // Answered in this setup: recorded, so it rails as done again.
-    onboarding\mark('example', 'usage', 'done');
-    $rail = array_column(onboarding\resolve_plan('example', (object) [])['rail'], 'state', 'id');
+    Plan::mark('example', 'usage', 'done');
+    $rail = array_column(Plan::resolve('example', (object) [])['rail'], 'state', 'id');
     $this->assertSame('done', $rail['usage']);
   }
 
@@ -98,8 +97,8 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     }, 10, 2);
 
-    $asked = onboarding\resolve_plan('example', (object) [ 'ask_extended' => true ]);
-    $silent = onboarding\resolve_plan('example', (object) [ 'ask_extended' => false ]);
+    $asked = Plan::resolve('example', (object) [ 'ask_extended' => true ]);
+    $silent = Plan::resolve('example', (object) [ 'ask_extended' => false ]);
     $this->assertCount(1, $asked['steps']);
     $this->assertCount(0, $silent['steps']);
   }
@@ -112,7 +111,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       $steps[] = [ 'id' => 'b', 'weight' => 20 ];
       return $steps;
     });
-    $plan = onboarding\resolve_plan('example', (object) []);
+    $plan = Plan::resolve('example', (object) []);
     $this->assertSame(['a','b','c','d'], array_column($plan['steps'], 'id'));
   }
 
@@ -125,7 +124,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       $steps[] = [ 'id' => 'choose', 'weight' => 50 ];
       return $steps;
     });
-    $plan = onboarding\resolve_plan('example', (object) []);
+    $plan = Plan::resolve('example', (object) []);
     $ids = array_column($plan['steps'], 'id');
     $this->assertGreaterThan(array_search('choose', $ids), array_search('apply', $ids));
   }
@@ -136,7 +135,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       $steps[] = [ 'id' => 'apply', 'after' => ['choose'] ];
       return $steps;
     });
-    $plan = onboarding\resolve_plan('example', (object) []);
+    $plan = Plan::resolve('example', (object) []);
     $this->assertSame(['apply'], array_column($plan['steps'], 'id'));
   }
 
@@ -147,7 +146,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     });
     $this->expectException(\Exception::class);
-    onboarding\resolve_plan('example', (object) []);
+    Plan::resolve('example', (object) []);
   }
 
   // ── recorded answers (site / plugin / version scopes) ─────────────
@@ -159,8 +158,8 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     });
 
-    onboarding\mark('example', 'engine', 'done');
-    $plan = onboarding\resolve_plan('example', (object) []);
+    Plan::mark('example', 'engine', 'done');
+    $plan = Plan::resolve('example', (object) []);
 
     $this->assertSame(['apply'], array_column($plan['steps'], 'id'));
     $rail = array_column($plan['rail'], 'state', 'id');
@@ -172,8 +171,8 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       $steps[] = [ 'id' => 'whats-new', 'skippable' => true ];
       return $steps;
     });
-    onboarding\mark('example', 'whats-new', 'skipped');
-    $plan = onboarding\resolve_plan('example', (object) []);
+    Plan::mark('example', 'whats-new', 'skipped');
+    $plan = Plan::resolve('example', (object) []);
     $this->assertCount(0, $plan['steps']);
   }
 
@@ -188,15 +187,15 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
 
     // Seen at the 3.0.0 boundary…
     $register('3.0.0');
-    onboarding\mark('example', 'whats-new', 'done');
-    $this->assertCount(0, onboarding\resolve_plan('example', (object) [])['steps']);
+    Plan::mark('example', 'whats-new', 'done');
+    $this->assertCount(0, Plan::resolve('example', (object) [])['steps']);
 
     // …the same id at a NEW boundary is a new question. The record is keyed
     // by (id, boundary), so 4.0.0's what's-new shows even though 3.0.0's was
     // dismissed — this is the once-per-upgrade-boundary bucket from the
     // design, expressed in storage rather than in anyone's memory.
     $register('4.0.0');
-    $this->assertCount(1, onboarding\resolve_plan('example', (object) [])['steps']);
+    $this->assertCount(1, Plan::resolve('example', (object) [])['steps']);
   }
 
   function test_account_scope_never_touches_local_state() {
@@ -208,10 +207,10 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
     // account facts lives server-side and rides in through $facts. A local
     // copy would go stale the moment the same account answered on another
     // site, which is the exact staleness the resolver model exists to avoid.
-    onboarding\mark('example', 'consent', 'done');
-    $this->assertFalse(get_option('tangible_onboarding_state__example'));
+    Plan::mark('example', 'consent', 'done');
+    $this->assertFalse(get_option('tangible_onboarder_state__example'));
     // And it still resolves — only needed($facts) can silence it.
-    $this->assertCount(1, onboarding\resolve_plan('example', (object) [])['steps']);
+    $this->assertCount(1, Plan::resolve('example', (object) [])['steps']);
   }
 
   function test_an_unknown_scope_is_rejected_loudly() {
@@ -220,7 +219,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     });
     $this->expectException(\Exception::class);
-    onboarding\resolve_plan('example', (object) []);
+    Plan::resolve('example', (object) []);
   }
 
   function test_site_scope_is_shared_across_plugins() {
@@ -230,14 +229,14 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       $steps[] = [ 'id' => 'steward', 'scope' => 'site' ];
       return $steps;
     });
-    onboarding\mark('plugin-a', 'steward', 'done');
-    $this->assertCount(0, onboarding\resolve_plan('plugin-b', (object) [])['steps']);
-    delete_option('tangible_onboarding_state__site');
+    Plan::mark('plugin-a', 'steward', 'done');
+    $this->assertCount(0, Plan::resolve('plugin-b', (object) [])['steps']);
+    delete_option('tangible_onboarder_state__site');
   }
 
   function test_an_unknown_mark_status_is_rejected() {
     $this->expectException(\Exception::class);
-    onboarding\mark('example', 'x', 'maybe');
+    Plan::mark('example', 'x', 'maybe');
   }
 
   function test_a_dependent_of_an_unrun_step_is_pending_not_skipped() {
@@ -253,21 +252,21 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       return $steps;
     });
 
-    $plan = onboarding\resolve_plan('example', (object) []);
+    $plan = Plan::resolve('example', (object) []);
     $rail = array_column($plan['rail'], 'state', 'id');
     $this->assertSame('pending', $rail['connected']);
 
     // …runs once the dependency completed and created its facts…
-    onboarding\mark('example', 'credentials', 'done');
+    Plan::mark('example', 'credentials', 'done');
     $configured = true;
-    $rail = array_column(onboarding\resolve_plan('example', (object) [])['rail'], 'state', 'id');
+    $rail = array_column(Plan::resolve('example', (object) [])['rail'], 'state', 'id');
     $this->assertSame('current', $rail['connected']);
 
     // …and only a SETTLED dependency lets needed() say skip for real.
     $configured = false;
-    delete_option('tangible_onboarding_state__example');
-    onboarding\mark('example', 'credentials', 'skipped');
-    $rail = array_column(onboarding\resolve_plan('example', (object) [])['rail'], 'state', 'id');
+    delete_option('tangible_onboarder_state__example');
+    Plan::mark('example', 'credentials', 'skipped');
+    $rail = array_column(Plan::resolve('example', (object) [])['rail'], 'state', 'id');
     $this->assertSame('skipped', $rail['connected']);
   }
 
@@ -294,7 +293,7 @@ class Onboarding_TestCase extends \WP_UnitTestCase {
       'ask' => [ 'telemetry_extended' => 'skip', 'marketing' => 'skip' ],
     ];
 
-    $plan = onboarding\resolve_plan('example', $facts);
+    $plan = Plan::resolve('example', $facts);
     $this->assertSame(['engine'], array_column($plan['steps'], 'id'));
     $this->assertSame('engine', $plan['current']);
     $rail = array_column($plan['rail'], 'state', 'id');
