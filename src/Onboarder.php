@@ -56,7 +56,9 @@ final class Onboarder {
      *   exit_url  where "Exit setup" leads. See Wizard::exit_url()
      *
      * Anything else is kept for the steps that read it: see args().
-     * Registering a slug again replaces what was there.
+     * title, version and file may be left out, but must be strings when given.
+     * The same plugin registering again replaces what was there; a different
+     * plugin (another file) under a slug already taken is refused.
      *
      * @param array<string, mixed> $args
      */
@@ -64,6 +66,18 @@ final class Onboarder {
         $slug = $plugin->slug ?? null;
         if (!\is_string($slug) || '' === $slug) {
             throw new \InvalidArgumentException('Onboarder::register() needs a plugin object with a slug');
+        }
+        foreach (['title', 'version', 'file'] as $property) {
+            if (isset($plugin->{$property}) && !\is_string($plugin->{$property})) {
+                throw new \InvalidArgumentException(esc_html("Onboarder::register(): \"{$slug}\" has a {$property} that is not a string"));
+            }
+        }
+        // The same plugin may register again (its own object, or a new one
+        // for the same file). Two plugins under one slug would share every
+        // record kept by slug, so the second is refused.
+        $known = self::$plugins[$slug]['plugin'] ?? null;
+        if (null !== $known && $known !== $plugin && ($known->file ?? '') !== ($plugin->file ?? '')) {
+            throw new \LogicException(esc_html("Onboarder::register(): the slug \"{$slug}\" is already registered by another plugin"));
         }
         self::$plugins[$slug] = ['plugin' => $plugin, 'args' => $args];
     }
@@ -113,7 +127,7 @@ final class Onboarder {
     private static function property(string $slug, string $name): string {
         $value = self::plugin($slug)->{$name} ?? null;
 
-        return \is_scalar($value) ? (string) $value : '';
+        return \is_string($value) ? $value : '';
     }
 
     /**

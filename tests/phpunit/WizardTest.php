@@ -214,17 +214,17 @@ class WizardTest extends WP_UnitTestCase {
 
   function test_registering_reads_the_plugin_object_and_keeps_the_args() {
     $plugin = (object) [
-      'slug' => 'example', 'title' => 'Example', 'version' => 2.13,
-      'file' => WP_PLUGIN_DIR . '/example/example.php',
+      'slug' => 'readtest', 'title' => 'Read Test', 'version' => '2.13',
+      'file' => WP_PLUGIN_DIR . '/readtest/readtest.php',
     ];
     Onboarder::register($plugin, [ 'logo' => 'https://example.test/logo.svg', 'welcome' => [ 'headline' => 'Hi' ] ]);
 
-    $this->assertSame($plugin, Onboarder::plugin('example'));
-    $this->assertContains('example', Onboarder::registered());
-    $this->assertSame('Example', Onboarder::title('example'));
-    $this->assertSame('2.13', Onboarder::version('example'));
-    $this->assertSame('example/example.php', Onboarder::basename('example'));
-    $this->assertSame([ 'headline' => 'Hi' ], Onboarder::args('example')['welcome']);
+    $this->assertSame($plugin, Onboarder::plugin('readtest'));
+    $this->assertContains('readtest', Onboarder::registered());
+    $this->assertSame('Read Test', Onboarder::title('readtest'));
+    $this->assertSame('2.13', Onboarder::version('readtest'));
+    $this->assertSame('example/example.php', Onboarder::basename('readtest'));
+    $this->assertSame([ 'headline' => 'Hi' ], Onboarder::args('readtest')['welcome']);
   }
 
   function test_any_object_with_a_slug_registers() {
@@ -245,6 +245,44 @@ class WizardTest extends WP_UnitTestCase {
     $this->assertNull(Onboarder::plugin('never-registered'));
     $this->assertSame([], Onboarder::args('never-registered'));
     $this->assertSame('never-registered', Onboarder::title('never-registered'));
+  }
+
+  function test_an_optional_property_that_is_not_a_string_is_refused() {
+    foreach ([ [ 'version' => 2.13 ], [ 'title' => ['Example'] ], [ 'file' => false ] ] as $wrong) {
+      try {
+        Onboarder::register((object) ([ 'slug' => 'wrongtype' ] + $wrong));
+        $this->fail(key($wrong) . ' was accepted');
+      } catch (InvalidArgumentException $e) {
+        $this->assertStringContainsString(key($wrong), $e->getMessage());
+      }
+    }
+    $this->assertNull(Onboarder::plugin('wrongtype'));
+    // Left out, or null, is still allowed.
+    Onboarder::register((object) [ 'slug' => 'wrongtype', 'version' => null ]);
+    $this->assertSame('', Onboarder::version('wrongtype'));
+  }
+
+  function test_the_same_plugin_may_register_again() {
+    $plugin = (object) [ 'slug' => 'twice', 'file' => WP_PLUGIN_DIR . '/twice/twice.php' ];
+    Onboarder::register($plugin, [ 'logo' => 'a' ]);
+    Onboarder::register($plugin, [ 'logo' => 'b' ]);
+    $this->assertSame('b', Onboarder::args('twice')['logo']);
+    // A new object for the same file is the same plugin.
+    Onboarder::register((object) [ 'slug' => 'twice', 'file' => WP_PLUGIN_DIR . '/twice/twice.php' ], [ 'logo' => 'c' ]);
+    $this->assertSame('c', Onboarder::args('twice')['logo']);
+  }
+
+  function test_another_plugin_under_a_slug_already_taken_is_refused() {
+    $first = (object) [ 'slug' => 'taken', 'file' => WP_PLUGIN_DIR . '/taken/taken.php' ];
+    Onboarder::register($first);
+    try {
+      Onboarder::register((object) [ 'slug' => 'taken', 'file' => WP_PLUGIN_DIR . '/other/other.php' ]);
+      $this->fail('the second plugin was accepted');
+    } catch (LogicException $e) {
+      $this->assertStringContainsString('taken', $e->getMessage());
+    }
+    // The first registration stands.
+    $this->assertSame($first, Onboarder::plugin('taken'));
   }
 
   function test_an_object_without_a_slug_is_refused() {

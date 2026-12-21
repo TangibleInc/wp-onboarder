@@ -66,8 +66,11 @@ final class Plan {
     /** Plus 'version:*', checked in validate_scope(). */
     public const SCOPES = ['account', 'site', 'plugin'];
 
-    /** Option holding answers shared by every plugin on the site. */
-    public const SITE_STATE = 'tangible_onboarder_state__site';
+    /**
+     * Option holding answers shared by every plugin on the site. Deliberately
+     * not under PLUGIN_STATE_PREFIX: no plugin's slug can land on this key.
+     */
+    public const SITE_STATE = 'tangible_onboarder_site_state';
 
     /** Prefix of the option holding one plugin's answers; the plugin's name follows. */
     public const PLUGIN_STATE_PREFIX = 'tangible_onboarder_state__';
