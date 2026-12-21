@@ -1,54 +1,54 @@
 <?php
-namespace tests\framework;
 
-use tangible\onboarding;
+use Tangible\Onboarder\Onboarder;
+use Tangible\Onboarder\Traps;
 
 /**
  * Update traps: detecting an update, matching traps, firing once.
  */
-class Onboarding_Traps_TestCase extends \WP_UnitTestCase {
+class TrapsTest extends WP_UnitTestCase {
 
   function tearDown(): void {
-    remove_all_filters('tangible_onboarding_traps');
+    remove_all_filters(Traps::FILTER);
     foreach ([
-      onboarding\VERSIONS_OPTION,
-      onboarding\TRAPS_FIRED_OPTION,
-      onboarding\ONBOARDED_OPTION,
-      onboarding\trap_redirect_flag('example'),
+      Traps::VERSIONS,
+      Traps::FIRED,
+      Onboarder::ONBOARDED,
+      Traps::redirect_flag('example'),
     ] as $option) delete_option($option);
     parent::tearDown();
   }
 
   private function trap($trap) {
-    add_filter('tangible_onboarding_traps', function ($traps, $name) use ($trap) {
+    add_filter(Traps::FILTER, function ($traps, $name) use ($trap) {
       if ($name === 'example') $traps[] = $trap + [ 'id' => 'first' ];
       return $traps;
     }, 10, 2);
   }
 
   private function update($from, $to) {
-    return onboarding\fire_traps('example', $from, $to);
+    return Traps::fire('example', $from, $to);
   }
 
   function test_a_fresh_install_is_not_an_update() {
-    $this->assertNull(onboarding\detect_update('example', '2.13', true));
+    $this->assertNull(Traps::detect_update('example', '2.13', true));
     // And it is recorded: the next load at the same version is no update either.
-    $this->assertNull(onboarding\detect_update('example', '2.13', false));
+    $this->assertNull(Traps::detect_update('example', '2.13', false));
   }
 
   function test_no_record_without_an_activation_is_an_update_from_unrecorded() {
-    $this->assertSame([ 'from' => null ], onboarding\detect_update('example', '2.13', false));
+    $this->assertSame([ 'from' => null ], Traps::detect_update('example', '2.13', false));
   }
 
   function test_a_higher_version_is_an_update_from_the_recorded_one() {
-    onboarding\detect_update('example', '2.13', true);
-    $this->assertSame([ 'from' => '2.13' ], onboarding\detect_update('example', '2.14', false));
-    $this->assertNull(onboarding\detect_update('example', '2.14', false));
+    Traps::detect_update('example', '2.13', true);
+    $this->assertSame([ 'from' => '2.13' ], Traps::detect_update('example', '2.14', false));
+    $this->assertNull(Traps::detect_update('example', '2.14', false));
   }
 
   function test_a_downgrade_is_not_an_update() {
-    onboarding\detect_update('example', '2.14', true);
-    $this->assertNull(onboarding\detect_update('example', '2.13', false));
+    Traps::detect_update('example', '2.14', true);
+    $this->assertNull(Traps::detect_update('example', '2.13', false));
   }
 
   function test_exact_fires_only_on_that_version() {
@@ -97,39 +97,63 @@ class Onboarding_Traps_TestCase extends \WP_UnitTestCase {
 
     $this->assertSame(['never-here', 'never-any'], $this->update('1.0', '1.1'));
 
-    onboarding\mark_onboarded('another-plugin');
+    Onboarder::mark_onboarded('another-plugin');
     $this->assertSame(['never-here'], $this->update('1.1', '1.2'));
 
-    onboarding\mark_onboarded('example');
+    Onboarder::mark_onboarded('example');
     $this->assertSame(['already'], $this->update('1.2', '1.3'));
   }
 
   function test_firing_raises_the_trap_redirect_flag() {
     $this->trap([ 'to' => 'always' ]);
-    $this->assertFalse((bool) get_option(onboarding\trap_redirect_flag('example')));
+    $this->assertFalse((bool) get_option(Traps::redirect_flag('example')));
     $this->update('1.0', '1.1');
-    $this->assertTrue((bool) get_option(onboarding\trap_redirect_flag('example')));
+    $this->assertTrue((bool) get_option(Traps::redirect_flag('example')));
   }
 
   function test_the_redirect_waits_for_an_admin() {
-    update_option(onboarding\trap_redirect_flag('example'), 1);
+    update_option(Traps::redirect_flag('example'), 1);
     wp_set_current_user(self::factory()->user->create([ 'role' => 'subscriber' ]));
-    $this->assertFalse(onboarding\trap_redirect_due('example'));
+    $this->assertFalse(Traps::redirect_due('example'));
     // The flag survives for the next load that can redirect.
-    $this->assertTrue((bool) get_option(onboarding\trap_redirect_flag('example')));
+    $this->assertTrue((bool) get_option(Traps::redirect_flag('example')));
 
     wp_set_current_user(self::factory()->user->create([ 'role' => 'administrator' ]));
-    $this->assertTrue(onboarding\trap_redirect_due('example'));
+    $this->assertTrue(Traps::redirect_due('example'));
   }
 
   function test_a_malformed_trap_throws() {
     $this->trap([ 'to' => ['since', '2.13'] ]);
-    $this->expectException(\Exception::class);
-    onboarding\get_traps('example');
+    $this->expectException(InvalidArgumentException::class);
+    Traps::traps('example');
+  }
+
+  function test_a_version_given_as_a_number_still_compares() {
+    $this->trap([ 'to' => ['at_least', 2.13], 'from' => ['below', 2.13] ]);
+    $this->assertSame(['first'], $this->update('2.12', '2.14'));
+  }
+
+  function test_the_new_names_are_the_ones_in_use() {
+    $this->assertSame('tangible_onboarder_traps', Traps::FILTER);
+    $this->assertSame('tangible_onboarder_versions', Traps::VERSIONS);
+    $this->assertSame('tangible_onboarder_traps_fired', Traps::FIRED);
+    $this->assertSame('tangible_onboarder_trap_redirect__example', Traps::redirect_flag('example'));
+    $this->assertSame('tangible_onboarder_onboarded', Onboarder::ONBOARDED);
+  }
+
+  function test_marking_onboarded_keeps_the_first_time() {
+    $this->assertFalse(Onboarder::was_onboarded('example'));
+    Onboarder::mark_onboarded('example');
+    $map = get_option(Onboarder::ONBOARDED);
+    $map['example'] = 1;
+    update_option(Onboarder::ONBOARDED, $map);
+    Onboarder::mark_onboarded('example');
+    $this->assertTrue(Onboarder::was_onboarded('example'));
+    $this->assertSame(1, get_option(Onboarder::ONBOARDED)['example']);
   }
 
   function test_no_traps_means_nothing_fires() {
     $this->assertSame([], $this->update(null, '9.9'));
-    $this->assertFalse((bool) get_option(onboarding\trap_redirect_flag('example')));
+    $this->assertFalse((bool) get_option(Traps::redirect_flag('example')));
   }
 }
