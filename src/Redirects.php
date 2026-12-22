@@ -65,9 +65,11 @@ final class Redirects {
         if ($just_activated) {
             self::$just_activated[$slug] = true;
         }
-        // Activation tells a fresh install from an update.
+        // Activation tells a fresh install from an update. When nothing noted
+        // it, being about to redirect for it says the same.
+        $fresh = $just_activated || self::after_activation($slug);
         $version = Onboarder::version($slug);
-        $update = Traps::detect_update($slug, $version, $just_activated);
+        $update = Traps::detect_update($slug, $version, $fresh);
         if ($update) {
             Traps::fire($slug, $update['from'], $version);
         }

@@ -52,9 +52,10 @@ use Tangible\Foundation\Plugin;
  *
  * Beside the media card sits a form card, when something has a question to
  * ask there (an account, a licence key). This package asks none. Whatever
- * does prints its fields on `tangible_onboarder_welcome_form` ($plugin), and
- * reads them on `tangible_onboarder_welcome_submit` ($ok, $plugin): return
- * false or a WP_Error to keep the step open, as a step's `handle` does.
+ * does prints its fields on `tangible_onboarder_welcome_form` ($plugin), or
+ * nothing for a plugin it has no question for, and reads them on
+ * `tangible_onboarder_welcome_submit` ($ok, $plugin): return false or a
+ * WP_Error to keep the step open, as a step's `handle` does.
  *
  * Shown once per plugin per site.
  */
@@ -184,6 +185,11 @@ final class Welcome {
         if (null === $config) {
             return;
         }
+        // The hook is site-wide, so a callback may be there for another
+        // plugin's Welcome only. What it prints decides whether there's a card.
+        ob_start();
+        do_action(self::FORM_ACTION, $plugin);
+        $form = trim((string) ob_get_clean());
         ?>
         <h2><?php echo esc_html($config['heading']); ?></h2>
         <?php if ('' !== $config['intro']) { ?>
@@ -191,9 +197,9 @@ final class Welcome {
         <?php } ?>
         <div class="tgbl-welcome">
           <?php self::media_card($plugin, $config); ?>
-          <?php if (has_action(self::FORM_ACTION)) { ?>
+          <?php if ('' !== $form) { ?>
             <section class="tgbl-card tgbl-welcome__form">
-              <?php do_action(self::FORM_ACTION, $plugin); ?>
+              <?php echo $form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- what the action's callbacks printed, escaped by them.?>
             </section>
           <?php } ?>
         </div>
