@@ -108,6 +108,17 @@ class WelcomeDoneTest extends WP_UnitTestCase {
     $this->assertSame('welcome', Wizard::handle_submission('greeted', [ 'step' => 'welcome', 'do' => 'continue' ]));
   }
 
+  function test_a_question_for_one_plugin_leaves_no_empty_card_on_anothers_welcome() {
+    // The hook is site-wide: one plugin's callback runs on every plugin's Welcome.
+    add_action(Welcome::FORM_ACTION, function ($plugin) {
+      echo "\n  ";
+      if ('greeted' === $plugin->slug) echo '<input name="key" />';
+    });
+    add_filter(Welcome::FILTER, fn ($config, $plugin) => 'plain' === $plugin->slug ? [ 'headline' => 'Hello' ] : $config, 10, 2);
+    $this->assertStringContainsString('tgbl-welcome__form', $this->html('greeted', 'welcome'));
+    $this->assertStringNotContainsString('tgbl-welcome__form', $this->html('plain', 'welcome'));
+  }
+
   function test_media_is_an_image_a_link_or_a_bare_video() {
     $this->assertNull(Welcome::normalize_media(null));
     $this->assertNull(Welcome::normalize_media([ 'alt' => 'nothing to show' ]));

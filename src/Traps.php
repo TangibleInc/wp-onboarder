@@ -40,7 +40,11 @@ final class Traps {
     /** The filter plugins add their traps through. */
     public const FILTER = 'tangible_onboarder_traps';
 
-    /** Option holding the last version seen per plugin: name => version. */
+    /**
+     * Option holding the last version seen per plugin: name => version. The
+     * network option of the same name holds the version each plugin was
+     * network-activated at.
+     */
     public const VERSIONS = 'tangible_onboarder_versions';
 
     /** Option holding the traps that fired: "name:id@version" => time. */
@@ -100,9 +104,12 @@ final class Traps {
         if (!\is_array($versions)) {
             $versions = [];
         }
-        $seen = isset($versions[$plugin_name]) ? (string) $versions[$plugin_name] : null;
+        // A site with no record of its own goes by the network activation's.
+        $network = get_site_option(self::VERSIONS, []);
+        $seen = $versions[$plugin_name] ?? (\is_array($network) ? $network[$plugin_name] ?? null : null);
+        $seen = null === $seen ? null : (string) $seen;
 
-        if ($seen !== $version) {
+        if (($versions[$plugin_name] ?? null) !== $version) {
             $versions[$plugin_name] = $version;
             update_option(self::VERSIONS, $versions, false);
         }

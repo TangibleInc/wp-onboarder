@@ -51,10 +51,17 @@ final class Activation {
      * activation have no admin on the other end, and a note left behind would
      * redirect whoever loads wp-admin next; a disabled onboarder notes nothing.
      *
+     * Noted or not, the version activated is recorded, so that the next admin
+     * load doesn't take a fresh install for an update.
+     *
      * @param bool|null $rest whether this is a REST request; null to detect it
      */
     public static function record(string $basename, bool $network_wide = false, ?bool $rest = null): void {
-        if ($network_wide || (\defined('WP_CLI') && \WP_CLI) || ($rest ?? self::is_rest_request()) || Onboarder::is_disabled()) {
+        if (Onboarder::is_disabled()) {
+            return;
+        }
+        self::record_version($basename, $network_wide);
+        if ($network_wide || (\defined('WP_CLI') && \WP_CLI) || ($rest ?? self::is_rest_request())) {
             return;
         }
         $pending = get_option(self::ACTIVATED, []);
@@ -63,6 +70,36 @@ final class Activation {
         }
         $pending[$basename] = time();
         update_option(self::ACTIVATED, $pending, false);
+    }
+
+    /**
+     * Record the version a plugin was activated at, unless one is recorded
+     * already: an older one is how Traps sees an update. A network activation
+     * is recorded once, for the network; Traps falls back to it on each site.
+     *
+     * A plugin that registers inside `plugins_loaded` isn't registered yet when
+     * it is activated, so its version isn't known here. Activated over REST or
+     * WP-CLI, it still looks like an update on the next admin load.
+     */
+    private static function record_version(string $basename, bool $network_wide): void {
+        foreach (Onboarder::registered() as $slug) {
+            if (Onboarder::basename($slug) !== $basename) {
+                continue;
+            }
+            $versions = $network_wide ? get_site_option(Traps::VERSIONS, []) : get_option(Traps::VERSIONS, []);
+            if (!\is_array($versions)) {
+                $versions = [];
+            }
+            if (isset($versions[$slug])) {
+                continue;
+            }
+            $versions[$slug] = Onboarder::version($slug);
+            if ($network_wide) {
+                update_site_option(Traps::VERSIONS, $versions);
+            } else {
+                update_option(Traps::VERSIONS, $versions, false);
+            }
+        }
     }
 
     /** True once for a just-activated plugin (within the hour); clears the note. */
