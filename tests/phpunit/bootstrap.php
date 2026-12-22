@@ -20,3 +20,13 @@ function onboarder_test_plugin( string $slug, array $facts = [] ): Tangible\Foun
 		file: $facts['file'] ?? WP_PLUGIN_DIR . "/{$slug}/{$slug}.php",
 	);
 }
+
+/**
+ * Wire a plugin's hooks again. WordPress's test case puts the hooks back as
+ * they were after every test, and the registry outlives a test, so a plugin
+ * registered in an earlier test would otherwise have none.
+ */
+function onboarder_test_rewire( string $class, string $guard, string $slug ): void {
+	( new ReflectionProperty( $class, $guard ) )->setValue( null, false );
+	$class::add( $slug );
+}

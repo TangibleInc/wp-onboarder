@@ -15,9 +15,10 @@ use Tangible\Foundation\Plugin;
  * This class also holds what the other classes share: the off switch and the
  * record of which plugins have been set up.
  *
- * Registering gives the plugin its setup page (Screen). The redirects that
- * lead there and the "setup pending" notice aren't ported yet: what's left of
- * the framework's onboarding module sits in legacy/ and moves here file by file.
+ * Registering gives the plugin its setup page (Screen), the redirects that
+ * lead there (Redirects), a "Setup" link on the Plugins screen (PluginRow)
+ * and the "setup pending" notice (Notice). What's left of the framework's
+ * onboarding module sits in legacy/ and moves here file by file.
  */
 final class Onboarder {
     /**
@@ -71,6 +72,9 @@ final class Onboarder {
         // A disabled onboarder adds nothing to WordPress: no page, no hooks.
         if ($new && !self::is_disabled()) {
             Screen::add($slug);
+            Redirects::add($slug);
+            PluginRow::add($slug);
+            Notice::add($slug);
         }
     }
 

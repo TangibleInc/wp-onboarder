@@ -220,7 +220,7 @@ add_filter(
 	3
 );
 
-// For development and the browser tests: forget every answer.
+// For development and the browser tests: forget every answer, and that setup ever ran here.
 add_action(
 	'admin_post_onboarder_demo_reset',
 	function () {
@@ -230,6 +230,14 @@ add_action(
 		check_admin_referer( 'onboarder_demo_reset' );
 		delete_option( 'onboarder_demo_settings' );
 		delete_option( 'tangible_onboarder_state__onboarder-demo' );
+		// And the onboarder's own records of this plugin, so the site is one it was never set up on.
+		foreach ( array( \Tangible\Onboarder\Onboarder::ONBOARDED, \Tangible\Onboarder\Notice::DISMISSED ) as $option ) {
+			$map = get_option( $option, array() );
+			if ( is_array( $map ) && isset( $map['onboarder-demo'] ) ) {
+				unset( $map['onboarder-demo'] );
+				update_option( $option, $map, false );
+			}
+		}
 		wp_safe_redirect( admin_url( 'tools.php?page=onboarder-demo' ) );
 		exit;
 	}

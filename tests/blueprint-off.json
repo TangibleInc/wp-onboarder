@@ -1,0 +1,20 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/tools.php?page=onboarder-demo",
+  "steps": [
+    {
+      "step": "activatePlugin",
+      "pluginPath": "onboarder-demo/onboarder-demo.php"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; delete_option( 'tangible_onboarder_activated' ); // The blueprint's activation is not a person's: the site starts on the page asked for, not in setup."
+    },
+    {
+      "step": "defineWpConfigConsts",
+      "consts": {
+        "TANGIBLE_ONBOARDER_DISABLE": true
+      }
+    }
+  ]
+}
