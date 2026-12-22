@@ -14,16 +14,16 @@ test.beforeEach( async ( { page } ) => {
 test( 'a notice leads back into setup until it is closed, and the Plugins screen always does', async ( { page } ) => {
 	await page.goto( '/wp-admin/' );
 	const notice = page.locator( '[data-tangible-onboarder-notice="onboarder-demo"]' );
-	await expect( notice ).toContainText( 'Onboarder Demo: setup has 4 steps left.' );
+	await expect( notice ).toContainText( 'Onboarder Demo: setup has 5 steps left.' );
 	await shot( page, 'notice' );
 
 	// It counts down as steps are answered.
 	await notice.getByRole( 'link', { name: 'Continue setup' } ).click();
 	await expect( page ).toHaveURL( /page=onboarder-demo-setup/ );
 	await expect( page.locator( '.notice' ) ).toHaveCount( 0 );
-	await page.getByRole( 'button', { name: 'Use this style' } ).click();
+	await page.getByRole( 'button', { name: 'Get started' } ).click();
 	await page.goto( '/wp-admin/' );
-	await expect( notice ).toContainText( 'setup has 3 steps left.' );
+	await expect( notice ).toContainText( 'setup has 4 steps left.' );
 
 	// Closing it is remembered.
 	const recorded = page.waitForResponse( ( response ) => response.url().includes( 'admin-ajax.php' )
@@ -37,8 +37,8 @@ test( 'a notice leads back into setup until it is closed, and the Plugins screen
 	// The Plugins screen still has the way in.
 	await page.goto( '/wp-admin/plugins.php' );
 	await shot( page, 'plugins-row' );
-	await row( page ).getByRole( 'link', { name: 'Setup (3 steps left)' } ).click();
-	await expect( page.getByRole( 'heading', { name: 'Choose what to include' } ) ).toBeVisible();
+	await row( page ).getByRole( 'link', { name: 'Setup (4 steps left)' } ).click();
+	await expect( page.getByRole( 'heading', { name: 'Choose a style' } ) ).toBeVisible();
 } );
 
 test( 'activating the plugin opens setup, once', async ( { page } ) => {
@@ -46,7 +46,7 @@ test( 'activating the plugin opens setup, once', async ( { page } ) => {
 	await row( page ).getByRole( 'link', { name: 'Deactivate' } ).click();
 	await row( page ).getByRole( 'link', { name: 'Activate' } ).click();
 	await expect( page ).toHaveURL( /page=onboarder-demo-setup/ );
-	await expect( page.getByRole( 'heading', { name: 'Choose a style', level: 2 } ) ).toBeVisible();
+	await expect( page.getByRole( 'heading', { name: 'Welcome to Onboarder Demo', level: 2 } ) ).toBeVisible();
 
 	// Leaving and activating again does not: the site has been here before.
 	await page.goto( '/wp-admin/plugins.php' );
