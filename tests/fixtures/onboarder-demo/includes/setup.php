@@ -197,27 +197,34 @@ add_filter(
 			},
 		);
 
-		// The last screen: centred, not a question.
-		$steps[] = array(
-			'id'           => 'done',
-			'label'        => __( 'Done', 'onboarder-demo' ),
-			'weight'       => 100,
-			'width'        => 'narrow',
-			'align'        => 'center',
-			'terminal'     => true,
-			'skippable'    => false,
-			'submit_label' => __( 'Finish setup', 'onboarder-demo' ),
-			'redirect_to'  => admin_url( 'tools.php?page=onboarder-demo' ),
-			'render'       => function () {
-				echo '<h2>' . esc_html__( 'Onboarder Demo is set up', 'onboarder-demo' ) . '</h2>';
-				echo '<p class="step-intro">' . esc_html__( 'Everything here can be changed later.', 'onboarder-demo' ) . '</p>';
-			},
-		);
-
 		return $steps;
 	},
 	10,
 	3
+);
+
+// The last screen is the onboarder's own; the demo adds to it.
+add_filter(
+	'tangible_onboarder_done',
+	function ( $done, $plugin ) {
+		if ( 'onboarder-demo' !== $plugin->slug ) {
+			return $done;
+		}
+		$done['summary'] = __( 'Everything here can be changed later.', 'onboarder-demo' );
+		$done['links'][] = array(
+			'label' => __( 'How the onboarder decides what to ask', 'onboarder-demo' ),
+			'url'   => 'https://github.com/TangibleInc/wp-onboarder#readme',
+			'kind'  => __( 'Article', 'onboarder-demo' ),
+		);
+		$done['links'][] = array(
+			'label' => __( 'Writing a setup step', 'onboarder-demo' ),
+			'url'   => 'https://github.com/TangibleInc/wp-onboarder/blob/main/src/Wizard.php',
+			'kind'  => __( 'Code', 'onboarder-demo' ),
+		);
+		return $done;
+	},
+	10,
+	2
 );
 
 // For development and the browser tests: forget every answer, and that setup ever ran here.

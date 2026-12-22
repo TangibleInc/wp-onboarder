@@ -2,7 +2,7 @@
 
 `tangible/wp-onboarder` is a first-run setup wizard for WordPress plugins: steps, scopes and update traps, with no remote code.
 
-**Status: being ported. There's no release yet.** Ported so far: the plan resolver (`Plan`), update traps (`Traps`), registration, the off switch and the onboarded record (`Onboarder`), activation tracking (`Activation`), the wizard's submission logic (`Wizard`), the setup page (`Screen`), its render helpers (`Ui`) and its stylesheet. A registered plugin has a working wizard at `admin.php?page={slug}-setup`, and the ways into it: the redirect after activation and after an update that set a trap (`Redirects`), a "Setup" link on the Plugins screen (`PluginRow`) and the "setup pending" notice (`Notice`). Still to come: the Welcome and Done steps, and reading what the framework's module recorded on sites that already ran it. The wizard is the onboarding module of [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `310d303`. What's left of that code sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` file by file, under new names: options, hooks and constants are `tangible_onboarder_*`, sharing nothing with the framework's `tangible_onboarding_*`.
+**Status: being ported. There's no release yet.** Ported so far: the plan resolver (`Plan`), update traps (`Traps`), registration, the off switch and the onboarded record (`Onboarder`), activation tracking (`Activation`), the wizard's submission logic (`Wizard`), the setup page (`Screen`), its render helpers (`Ui`) and its stylesheet. A registered plugin has a working wizard at `admin.php?page={slug}-setup`, and the ways into it: the redirect after activation and after an update that set a trap (`Redirects`), a "Setup" link on the Plugins screen (`PluginRow`) and the "setup pending" notice (`Notice`). The first and last screens are in too: Welcome, for a plugin that describes one (`Welcome`), and Done (`Done`). Each has a slot where another package can ask its own question. Still to come: reading what the framework's module recorded on sites that already ran it. The tangible.one parts of the framework's wizard (connecting an account, usage data, release notes, the licence key) are not this package's: they stay in `legacy/` until the packages that own them exist. The wizard is the onboarding module of [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `310d303`. What's left of that code sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` file by file, under new names: options, hooks and constants are `tangible_onboarder_*`, sharing nothing with the framework's `tangible_onboarding_*`.
 
 ## What it will be
 
@@ -30,10 +30,13 @@ $plugin = new \Tangible\Foundation\Plugin(
     version: '1.2.0',
     file: __FILE__,
 );
-\Tangible\Onboarder\Onboarder::register($plugin, ['exit_url' => admin_url('options-general.php?page=example-plugin')]);
+\Tangible\Onboarder\Onboarder::register($plugin, [
+    'exit_url' => admin_url('options-general.php?page=example-plugin'),
+    'welcome'  => ['headline' => 'A cleaner admin,', 'accent' => 'for free.'], // optional: see Welcome
+]);
 ```
 
-Call it when the plugin's main file loads, not inside a `plugins_loaded` callback, so the onboarder is listening when WordPress activates the plugin. Steps arrive through the `tangible_onboarder_steps` filter (see `Plan` and `Wizard`). For a step's `handle`, `on_skip` and `on_back`, the onboarder has already checked the nonce and that the user can `manage_options`.
+Call it when the plugin's main file loads, not inside a `plugins_loaded` callback, so the onboarder is listening when WordPress activates the plugin. Steps arrive through the `tangible_onboarder_steps` filter (see `Plan` and `Wizard`); the last screen is shaped through `tangible_onboarder_done` (see `Done`). For a step's `handle`, `on_skip` and `on_back`, the onboarder has already checked the nonce and that the user can `manage_options`.
 
 A site turns the onboarder off with `define('TANGIBLE_ONBOARDER_DISABLE', true);` in `wp-config.php`. Then there is no setup page, redirect, notice or link.
 

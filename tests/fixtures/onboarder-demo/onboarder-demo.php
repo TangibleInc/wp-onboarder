@@ -29,7 +29,46 @@ $onboarder_demo = new \Tangible\Foundation\Plugin(
 
 \Tangible\Onboarder\Onboarder::register(
 	$onboarder_demo,
-	array( 'exit_url' => admin_url( 'tools.php?page=onboarder-demo' ) )
+	array(
+		'exit_url'    => admin_url( 'tools.php?page=onboarder-demo' ),
+		'short_title' => 'Demo',
+		'welcome'     => array(
+			'headline' => 'A setup wizard,',
+			'accent'   => 'already built.',
+			'bullets'  => array( 'Steps a plugin registers', 'Asked once per site', 'Works offline' ),
+			'inset'    => array(
+				'type'  => 'features',
+				'items' => array(
+					array(
+						'icon'  => 'dashicons-admin-appearance',
+						'label' => 'Styles',
+					),
+					array(
+						'icon'  => 'dashicons-admin-page',
+						'label' => 'Content',
+					),
+					array(
+						'icon'  => 'dashicons-admin-network',
+						'label' => 'Keys',
+					),
+				),
+			),
+			'stats'    => array(
+				array(
+					'value' => '5',
+					'label' => 'steps',
+				),
+				array(
+					'value' => '0',
+					'label' => 'remote requests',
+				),
+				array(
+					'value' => '1',
+					'label' => 'package',
+				),
+			),
+		),
+	)
 );
 
 require_once __DIR__ . '/includes/setup.php';

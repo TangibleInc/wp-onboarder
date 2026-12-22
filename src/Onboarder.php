@@ -38,6 +38,8 @@ final class Onboarder {
     /** @var array<string, array{plugin: Plugin, args: array<string, mixed>}> */
     private static array $plugins = [];
 
+    private static bool $stepping = false;
+
     /**
      * Tell the onboarder about a plugin.
      *
@@ -49,8 +51,10 @@ final class Onboarder {
      *
      * $args is what only the onboarder needs (all optional):
      *
-     *   logo      URL of the plugin's own logo, for the top bar
-     *   exit_url  where "Exit setup" leads. See Wizard::exit_url()
+     *   logo         URL of the plugin's own logo, for the top bar
+     *   exit_url     where "Exit setup" leads. See Wizard::exit_url()
+     *   short_title  the name a sentence uses ("Example is ready"). Default: the title
+     *   welcome      the Welcome screen. See Welcome. Without it there is none
      *
      * Anything else is kept for the steps that read it: see args().
      * The same plugin registering again replaces what was there; a different
@@ -71,6 +75,11 @@ final class Onboarder {
         self::$plugins[$slug] = ['plugin' => $plugin, 'args' => $args];
         // A disabled onboarder adds nothing to WordPress: no page, no hooks.
         if ($new && !self::is_disabled()) {
+            if (!self::$stepping) {
+                self::$stepping = true;
+                add_filter(Plan::FILTER, [Welcome::class, 'steps'], 5, 3);
+                add_filter(Plan::FILTER, [Done::class, 'steps'], 100, 3);
+            }
             Screen::add($slug);
             Redirects::add($slug);
             PluginRow::add($slug);
@@ -104,6 +113,13 @@ final class Onboarder {
     /** The name people see. A slug that never registered answers with itself. */
     public static function title(string $slug): string {
         return self::plugin($slug)?->title ?? $slug;
+    }
+
+    /** The name a sentence uses: the plugin's `short_title`, else its title. */
+    public static function short_title(string $slug): string {
+        $short = self::args($slug)['short_title'] ?? null;
+
+        return \is_string($short) && '' !== $short ? $short : self::title($slug);
     }
 
     /** The plugin's version, or '' for a slug that never registered. */

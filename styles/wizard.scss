@@ -23,3 +23,6 @@
 
 // The wizard's own rules, after the components they adjust.
 @include meta.load-css("shell.css");
+
+// The blocks the Welcome and Done screens, and whatever fills their slots, are built from.
+@include meta.load-css("patterns.css");

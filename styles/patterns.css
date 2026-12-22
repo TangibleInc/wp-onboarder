@@ -1,8 +1,8 @@
 /*
- * Onboarder patterns — the core steps' screens (Cristian's Plugin Wizard
- * Figma, "[Core] Free/Pro 01–03") on the layout rules in layout-rules.md.
- * The shell geometry (bars, column, heading) stays inline in wizard.php;
- * this file is the blocks that sit in the column.
+ * Onboarder patterns: the Welcome and Done screens (the Plugin Wizard
+ * design, "[Core] Free/Pro 01–03") on the layout rules in
+ * legacy/onboarding/layout-rules.md. The shell geometry (bars, column,
+ * heading) is shell.css; this file is the blocks that sit in the column.
  *
  * Hand-written, wizard-local classes (.tgbl-*): the TUI subset in
  * wizard.css has no card, band, checkbox or stat strip of this shape.
