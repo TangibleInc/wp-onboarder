@@ -14,7 +14,7 @@ class ScreenTest extends WP_UnitTestCase {
   function setUp(): void {
     parent::setUp();
     wp_set_current_user(self::factory()->user->create([ 'role' => 'administrator' ]));
-    Onboarder::register((object) [ 'slug' => 'screentest', 'title' => 'Tangible Screen Test Plugin' ]);
+    Onboarder::register(onboarder_test_plugin('screentest', [ 'title' => 'Tangible Screen Test Plugin' ]));
   }
 
   function tearDown(): void {
@@ -155,7 +155,7 @@ class ScreenTest extends WP_UnitTestCase {
   }
 
   function test_a_plugin_with_its_own_logo_wears_it_with_a_text_alternative() {
-    Onboarder::register((object) [ 'slug' => 'logotest', 'title' => 'Logo Test' ], [ 'logo' => 'http://example.test/logo.svg' ]);
+    Onboarder::register(onboarder_test_plugin('logotest', [ 'title' => 'Logo Test' ]), [ 'logo' => 'http://example.test/logo.svg' ]);
     $html = $this->html(fn () => Screen::lockup('logotest'));
     $this->assertStringContainsString('class="tgbl-wizard__logo is-plugin"', $html);
     $this->assertStringContainsString('alt="Logo Test setup"', $html);
@@ -166,8 +166,8 @@ class ScreenTest extends WP_UnitTestCase {
     // The test suite restores hooks between tests, so hooks added when an
     // earlier test registered are gone: start as a fresh request would.
     (new ReflectionProperty(Screen::class, 'door_open'))->setValue(null, false);
-    Onboarder::register((object) [ 'slug' => 'pagetest' ]);
-    Onboarder::register((object) [ 'slug' => 'pagetest-two' ]);
+    Onboarder::register(onboarder_test_plugin('pagetest'));
+    Onboarder::register(onboarder_test_plugin('pagetest-two'));
 
     $this->assertSame(10, has_action('admin_post_' . Screen::ACTION, [ Screen::class, 'handle_post' ]));
     $this->assertCount(1, $GLOBALS['wp_filter']['admin_post_' . Screen::ACTION]->callbacks[10]);

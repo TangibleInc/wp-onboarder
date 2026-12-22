@@ -4,8 +4,66 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "577c8052d08a83f5b16de1ff3e68d3f7",
-    "packages": [],
+    "content-hash": "803629dd91d8e519d4b68dab75a6ca50",
+    "packages": [
+        {
+            "name": "tangible/wp-foundation",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:TangibleInc/wp-foundation.git",
+                "reference": "501ffdbf3dc74cabfe9e85d3bf8633b11175f815"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/TangibleInc/wp-foundation/zipball/501ffdbf3dc74cabfe9e85d3bf8633b11175f815",
+                "reference": "501ffdbf3dc74cabfe9e85d3bf8633b11175f815",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^3.92",
+                "phan/phan": "^5.5",
+                "php-stubs/wordpress-stubs": "^6.9 || ^7.0",
+                "php-stubs/wordpress-tests-stubs": "^6.9 || ^7.0",
+                "phpunit/phpunit": "^9.6",
+                "roots/wordpress-no-content": "*",
+                "wp-phpunit/wp-phpunit": "*",
+                "yoast/phpunit-polyfills": "^2.0"
+            },
+            "default-branch": true,
+            "type": "jetpack-library",
+            "autoload": {
+                "psr-4": {
+                    "Tangible\\Foundation\\": "src/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ],
+                "check": [
+                    "bash tests/structure/check.sh"
+                ],
+                "cs-check": [
+                    "php-cs-fixer fix --dry-run --diff"
+                ],
+                "cs-fix": [
+                    "php-cs-fixer fix"
+                ],
+                "phan": [
+                    "phan --allow-polyfill-parser --no-progress-bar"
+                ]
+            },
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "description": "The shared vocabulary of Tangible's WordPress packages: one typed description of a plugin.",
+            "time": "2026-12-22T05:51:54+00:00"
+        }
+    ],
     "packages-dev": [
         {
             "name": "clue/ndjson-react",
@@ -5426,7 +5484,9 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "tangible/wp-foundation": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

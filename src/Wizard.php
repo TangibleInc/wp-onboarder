@@ -29,8 +29,8 @@ namespace Tangible\Onboarder;
  *   on_back callable($plugin, $step) — when Back returns to this step, to
  *           clear what it saved.
  *
- * $plugin is the object the plugin registered with (Onboarder::register), or
- * null for a slug that never registered.
+ * $plugin is the Tangible\Foundation\Plugin the plugin registered with
+ * (Onboarder::register), or null for a slug that never registered.
  *
  * Facts arrive through `tangible_onboarder_facts` ($facts, $plugin_name). They
  * start empty: this package knows nothing about licences or accounts. Whatever

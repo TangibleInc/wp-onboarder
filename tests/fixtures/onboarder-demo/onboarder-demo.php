@@ -20,11 +20,11 @@ require_once __DIR__ . '/vendor/autoload_packages.php';
 \Tangible\PackageTranslations\PackageTranslations::register( __DIR__ . '/jetpack_vendor/i18n-map.php' );
 
 // The plugin describes itself once, and hands that to each package it uses.
-$onboarder_demo = (object) array(
-	'slug'    => 'onboarder-demo',
-	'title'   => 'Onboarder Demo',
-	'version' => '0.1.0',
-	'file'    => __FILE__,
+$onboarder_demo = new \Tangible\Foundation\Plugin(
+	slug: 'onboarder-demo',
+	title: 'Onboarder Demo',
+	version: '0.1.0',
+	file: __FILE__,
 );
 
 \Tangible\Onboarder\Onboarder::register(
