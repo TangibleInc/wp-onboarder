@@ -7,13 +7,20 @@
     {
       "type": "path",
       "url": "../../..",
-      "options": { "symlink": false }
+      "options": {
+        "symlink": false
+      }
+    },
+    {
+      "type": "vcs",
+      "url": "https://github.com/TangibleInc/wp-foundation"
     }
   ],
   "require": {
     "php": ">=8.2",
     "automattic/jetpack-autoloader": "^6.0",
     "automattic/jetpack-composer-plugin": "^5.0",
+    "tangible/wp-foundation": "dev-main",
     "tangible/wp-onboarder": "@dev",
     "tangible/wp-package-translations": "^0.1"
   },

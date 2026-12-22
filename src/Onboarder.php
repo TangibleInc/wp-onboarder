@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tangible\Onboarder;
 
+use Tangible\Foundation\Plugin;
+
 \defined('ABSPATH') || exit;
 
 /**
@@ -32,22 +34,16 @@ final class Onboarder {
      */
     public const ONBOARDED = 'tangible_onboarder_onboarded';
 
-    /** @var array<string, array{plugin: object, args: array<string, mixed>}> */
+    /** @var array<string, array{plugin: Plugin, args: array<string, mixed>}> */
     private static array $plugins = [];
 
     /**
      * Tell the onboarder about a plugin.
      *
-     * $plugin is the object that describes the plugin, the same one it hands
-     * to every Tangible package it uses. The onboarder reads four public
-     * properties from it and requires no particular class:
-     *
-     *   slug     required: the key everything is recorded under
-     *   title    the name people see. Default: the slug
-     *   version  the plugin's version. Update traps need it
-     *   file     the plugin's main file. The activation redirect and the
-     *            Plugins-screen link need it
-     *
+     * $plugin is the plugin's description of itself, the same one it hands to
+     * every Tangible package it uses (tangible/wp-foundation). The onboarder
+     * records everything under its slug, shows its title, compares its version
+     * for update traps, and finds its row on the Plugins screen by its file.
      * The same object is what the plugin's step callbacks receive.
      *
      * $args is what only the onboarder needs (all optional):
@@ -56,30 +52,21 @@ final class Onboarder {
      *   exit_url  where "Exit setup" leads. See Wizard::exit_url()
      *
      * Anything else is kept for the steps that read it: see args().
-     * title, version and file may be left out, but must be strings when given.
      * The same plugin registering again replaces what was there; a different
      * plugin (another file) under a slug already taken is refused.
      *
      * @param array<string, mixed> $args
      */
-    public static function register(object $plugin, array $args = []): void {
-        $slug = $plugin->slug ?? null;
-        if (!\is_string($slug) || '' === $slug) {
-            throw new \InvalidArgumentException('Onboarder::register() needs a plugin object with a slug');
-        }
-        foreach (['title', 'version', 'file'] as $property) {
-            if (isset($plugin->{$property}) && !\is_string($plugin->{$property})) {
-                throw new \InvalidArgumentException(esc_html("Onboarder::register(): \"{$slug}\" has a {$property} that is not a string"));
-            }
-        }
+    public static function register(Plugin $plugin, array $args = []): void {
+        $slug = $plugin->slug;
         // The same plugin may register again (its own object, or a new one
         // for the same file). Two plugins under one slug would share every
         // record kept by slug, so the second is refused.
         $known = self::$plugins[$slug]['plugin'] ?? null;
-        if (null !== $known && $known !== $plugin && ($known->file ?? '') !== ($plugin->file ?? '')) {
+        if (null !== $known && $known->file !== $plugin->file) {
             throw new \LogicException(esc_html("Onboarder::register(): the slug \"{$slug}\" is already registered by another plugin"));
         }
-        $new = !isset(self::$plugins[$slug]);
+        $new = null === $known;
         self::$plugins[$slug] = ['plugin' => $plugin, 'args' => $args];
         // A disabled onboarder adds nothing to WordPress: no page, no hooks.
         if ($new && !self::is_disabled()) {
@@ -87,13 +74,13 @@ final class Onboarder {
         }
     }
 
-    /** The object a plugin registered with, or null for a slug that never registered. */
-    public static function plugin(string $slug): ?object {
+    /** What a plugin registered with, or null for a slug that never registered. */
+    public static function plugin(string $slug): ?Plugin {
         return self::$plugins[$slug]['plugin'] ?? null;
     }
 
     /**
-     * What a plugin told register() beside the plugin object.
+     * What a plugin told register() beside its description.
      *
      * @return array<string, mixed>
      */
@@ -110,29 +97,19 @@ final class Onboarder {
         return array_map('strval', array_keys(self::$plugins));
     }
 
-    /** The name people see: the plugin's title, else its slug. */
+    /** The name people see. A slug that never registered answers with itself. */
     public static function title(string $slug): string {
-        $title = self::property($slug, 'title');
-
-        return '' !== $title ? $title : $slug;
+        return self::plugin($slug)?->title ?? $slug;
     }
 
-    /** The plugin's version, or '' when it gave none. */
+    /** The plugin's version, or '' for a slug that never registered. */
     public static function version(string $slug): string {
-        return self::property($slug, 'version');
+        return self::plugin($slug)?->version ?? '';
     }
 
-    /** The plugin as WordPress lists it ("folder/file.php"), or '' when it gave no file. */
+    /** The plugin as WordPress lists it ("folder/file.php"), or '' for a slug that never registered. */
     public static function basename(string $slug): string {
-        $file = self::property($slug, 'file');
-
-        return '' === $file ? '' : plugin_basename($file);
-    }
-
-    private static function property(string $slug, string $name): string {
-        $value = self::plugin($slug)->{$name} ?? null;
-
-        return \is_string($value) ? $value : '';
+        return self::plugin($slug)?->basename() ?? '';
     }
 
     /**

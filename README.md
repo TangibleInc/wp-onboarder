@@ -18,6 +18,7 @@ The demo plugin in [`tests/fixtures/onboarder-demo`](tests/fixtures/onboarder-de
 
 - [`automattic/jetpack-autoloader`](https://github.com/Automattic/jetpack-autoloader): when several plugins bundle the package, the newest tagged copy on the site serves all of them.
 - `automattic/jetpack-composer-plugin`: installs the package into `jetpack_vendor/`.
+- [`tangible/wp-foundation`](https://github.com/TangibleInc/wp-foundation): the plugin describes itself once, as a `Tangible\Foundation\Plugin`, and hands that to `Onboarder::register()`. The onboarder requires it. Until both packages are on Packagist, the plugin's `composer.json` lists both repositories.
 - [`tangible/wp-package-translations`](https://github.com/TangibleInc/wp-package-translations): the package keeps its own text domain, `tangible-onboarder`, and the plugin's language pack translates it.
 
 Because the newest copy serves every plugin, this package never breaks its public API or its stored data under this name.
