@@ -2,7 +2,7 @@
 
 `tangible/wp-onboarder` is a first-run setup wizard for WordPress plugins: steps, scopes and update traps, with no remote code.
 
-**Status: being ported. There's no release yet.** Ported so far: the plan resolver (`Plan`), update traps (`Traps`), registration, the off switch and the onboarded record (`Onboarder`), activation tracking (`Activation`) and the wizard's submission logic (`Wizard`). The setup page (`Screen`), its render helpers (`Ui`) and its stylesheet are in too, so a registered plugin has a working wizard at `admin.php?page={slug}-setup`. Still to come: the redirects that lead there, the "setup pending" notice, and the Welcome and Done steps. The wizard is the onboarding module of [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `310d303`. What's left of that code sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` file by file, under new names: options, hooks and constants are `tangible_onboarder_*`, sharing nothing with the framework's `tangible_onboarding_*`.
+**Status: being ported. There's no release yet.** Ported so far: the plan resolver (`Plan`), update traps (`Traps`), registration, the off switch and the onboarded record (`Onboarder`), activation tracking (`Activation`), the wizard's submission logic (`Wizard`), the setup page (`Screen`), its render helpers (`Ui`) and its stylesheet. A registered plugin has a working wizard at `admin.php?page={slug}-setup`, and the ways into it: the redirect after activation and after an update that set a trap (`Redirects`), a "Setup" link on the Plugins screen (`PluginRow`) and the "setup pending" notice (`Notice`). Still to come: the Welcome and Done steps, and reading what the framework's module recorded on sites that already ran it. The wizard is the onboarding module of [`tangible/framework`](https://github.com/TangibleInc/framework), extracted with its history at framework `main` `310d303`. What's left of that code sits in [`legacy/`](legacy/), unloaded and unshipped, and moves into `src/` file by file, under new names: options, hooks and constants are `tangible_onboarder_*`, sharing nothing with the framework's `tangible_onboarding_*`.
 
 ## What it will be
 
@@ -20,6 +20,22 @@ The demo plugin in [`tests/fixtures/onboarder-demo`](tests/fixtures/onboarder-de
 - `automattic/jetpack-composer-plugin`: installs the package into `jetpack_vendor/`.
 - [`tangible/wp-foundation`](https://github.com/TangibleInc/wp-foundation): the plugin describes itself once, as a `Tangible\Foundation\Plugin`, and hands that to `Onboarder::register()`. The onboarder requires it. Until both packages are on Packagist, the plugin's `composer.json` lists both repositories.
 - [`tangible/wp-package-translations`](https://github.com/TangibleInc/wp-package-translations): the package keeps its own text domain, `tangible-onboarder`, and the plugin's language pack translates it.
+
+## What a plugin writes
+
+```php
+$plugin = new \Tangible\Foundation\Plugin(
+    slug: 'example-plugin',
+    title: 'Example Plugin',
+    version: '1.2.0',
+    file: __FILE__,
+);
+\Tangible\Onboarder\Onboarder::register($plugin, ['exit_url' => admin_url('options-general.php?page=example-plugin')]);
+```
+
+Call it when the plugin's main file loads, not inside a `plugins_loaded` callback, so the onboarder is listening when WordPress activates the plugin. Steps arrive through the `tangible_onboarder_steps` filter (see `Plan` and `Wizard`). For a step's `handle`, `on_skip` and `on_back`, the onboarder has already checked the nonce and that the user can `manage_options`.
+
+A site turns the onboarder off with `define('TANGIBLE_ONBOARDER_DISABLE', true);` in `wp-config.php`. Then there is no setup page, redirect, notice or link.
 
 Because the newest copy serves every plugin, this package never breaks its public API or its stored data under this name.
 
@@ -48,7 +64,8 @@ composer phan
 # demo plugin active. src/ is mounted live, so PHP edits show on reload.
 npm run dev
 
-# Browser tests against that site (starts it if it isn't running).
+# Browser tests against that site and a second one with the onboarder turned off
+# (http://127.0.0.1:9401, `npm run site:off`). Starts whichever isn't running.
 npm run fixture   # once, and after changing composer.json or .gitattributes
 npm run test:e2e
 npm run build:css # after changing anything in styles/; the built assets/wizard.css is committed
@@ -62,7 +79,8 @@ npm run build:css # after changing anything in styles/; the built assets/wizard.
 | `legacy/` | The framework's onboarding module and its tests, to be ported from. Doesn't ship |
 | `tests/phpunit/` | Integration tests |
 | `tests/structure/` | Checks on what ships |
-| `tests/e2e/` | Playwright tests |
+| `tests/e2e/` | Playwright tests, on the demo site |
+| `tests/e2e-off/` | Playwright tests, on the demo site with the onboarder turned off |
 | `tests/fixtures/` | Demo plugins |
 
 Only `src/`, `composer.json`, `LICENSE` and this README are in the Composer package (`.gitattributes`).
