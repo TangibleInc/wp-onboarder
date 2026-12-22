@@ -52,6 +52,7 @@ test( 'activating the plugin opens setup, once', async ( { page } ) => {
 	await page.goto( '/wp-admin/plugins.php' );
 	await row( page ).getByRole( 'link', { name: 'Deactivate' } ).click();
 	await row( page ).getByRole( 'link', { name: 'Activate' } ).click();
-	await expect( page ).toHaveURL( /plugins\.php\?activate=true/ );
+	// WordPress takes its own activate=true off the address once the page loads, so the message is the evidence.
 	await expect( page.getByText( 'Plugin activated.' ) ).toBeVisible();
+	await expect( page ).toHaveURL( /\/plugins\.php/ );
 } );

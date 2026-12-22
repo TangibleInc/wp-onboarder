@@ -28,6 +28,7 @@ test( 'the Plugins screen has no Setup link, and activating sends nobody to setu
 
 	await row.getByRole( 'link', { name: 'Deactivate' } ).click();
 	await page.locator( 'tr[data-slug="onboarder-demo"]' ).getByRole( 'link', { name: 'Activate' } ).click();
-	await expect( page ).toHaveURL( /plugins\.php\?activate=true/ );
+	// WordPress takes its own activate=true off the address once the page loads, so the message is the evidence.
 	await expect( page.getByText( 'Plugin activated.' ) ).toBeVisible();
+	await expect( page ).toHaveURL( /\/plugins\.php/ );
 } );
