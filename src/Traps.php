@@ -160,7 +160,7 @@ final class Traps {
             case 'never_any_tangible':
                 $map = get_option(Onboarder::ONBOARDED, []);
 
-                return empty($map) || !\is_array($map);
+                return (empty($map) || !\is_array($map)) && !FrameworkRecords::has_onboarded_any();
         }
 
         return true;

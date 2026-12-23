@@ -86,6 +86,8 @@ final class Activation {
             if (Onboarder::basename($slug) !== $basename) {
                 continue;
             }
+            // Updated while inactive: the version it last ran as may be the framework's record.
+            FrameworkRecords::carry_over($slug);
             $versions = $network_wide ? get_site_option(Traps::VERSIONS, []) : get_option(Traps::VERSIONS, []);
             if (!\is_array($versions)) {
                 $versions = [];
