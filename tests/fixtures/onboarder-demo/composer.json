@@ -20,7 +20,7 @@
     "php": ">=8.2",
     "automattic/jetpack-autoloader": "^6.0",
     "automattic/jetpack-composer-plugin": "^5.0",
-    "tangible/wp-foundation": "dev-main",
+    "tangible/wp-foundation": "^0.2",
     "tangible/wp-onboarder": "@dev",
     "tangible/wp-package-translations": "^0.1"
   },
