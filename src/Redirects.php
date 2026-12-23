@@ -12,6 +12,7 @@ namespace Tangible\Onboarder;
  *
  * Both happen on `admin_init`, in this order for each plugin:
  *
+ *   1   bring over what the framework's onboarder recorded, the first time
  *   5   was the plugin just activated? is this load an update? fire its traps
  *   10  the activation redirect
  *   11  the trap redirect: activation wins a tie, and the trap waits a load
@@ -35,6 +36,9 @@ final class Redirects {
             // Keep the snapshot current on every admin load, not only when a wizard asks.
             add_action('admin_init', [Activation::class, 'newly_active'], 0, 0);
         }
+        add_action('admin_init', static function () use ($slug): void {
+            FrameworkRecords::carry_over($slug);
+        }, 1);
         add_action('admin_init', static function () use ($slug): void {
             self::notice_changes($slug);
         }, 5);
